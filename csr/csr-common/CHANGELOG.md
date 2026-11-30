@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.18](https://github.com/spotify/confidence-sdk-js/compare/csr-common-v0.18.17...csr-common-v0.18.18) (2026-11-30)
+
+
+### 🐛 Bug Fixes
+
+* **session-recording:** re-snapshot when a tab resumes after pagehide ([#496](https://github.com/spotify/confidence-sdk-js/issues/496)) ([10d86b0](https://github.com/spotify/confidence-sdk-js/commit/10d86b0151c0afc310e3f850160b82a3125d01e6))
+
 ## [0.18.17](https://github.com/spotify/confidence-sdk-js/compare/csr-common-v0.18.16...csr-common-v0.18.17) (2026-11-25)
 
 

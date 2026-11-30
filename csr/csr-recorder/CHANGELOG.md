@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.17.28](https://github.com/spotify/confidence-sdk-js/compare/csr-recorder-v0.17.27...csr-recorder-v0.17.28) (2026-11-30)
+
+
+### ✨ New Features
+
+* add a live masking overlay to the privacy review panel ([#494](https://github.com/spotify/confidence-sdk-js/issues/494)) ([cf7ad75](https://github.com/spotify/confidence-sdk-js/commit/cf7ad7515be3899742657029ec725d22fb8c060a))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @spotify-confidence/csr-common bumped to 0.18.18
+
 ## [0.17.27](https://github.com/spotify/confidence-sdk-js/compare/csr-recorder-v0.17.26...csr-recorder-v0.17.27) (2026-11-25)
 
 

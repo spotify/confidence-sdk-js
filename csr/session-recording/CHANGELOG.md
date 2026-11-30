@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.18.23](https://github.com/spotify/confidence-sdk-js/compare/session-recording-v0.18.22...session-recording-v0.18.23) (2026-11-30)
+
+
+### 🐛 Bug Fixes
+
+* **session-recording:** skip recording zero-size and prerendered viewports ([#495](https://github.com/spotify/confidence-sdk-js/issues/495)) ([eaa99a1](https://github.com/spotify/confidence-sdk-js/commit/eaa99a107679d38973e2bc452c5c4de8484afea4))
+
+
+### ✨ New Features
+
+* add a live masking overlay to the privacy review panel ([#494](https://github.com/spotify/confidence-sdk-js/issues/494)) ([cf7ad75](https://github.com/spotify/confidence-sdk-js/commit/cf7ad7515be3899742657029ec725d22fb8c060a))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @spotify-confidence/csr-common bumped to 0.18.18
+    * @spotify-confidence/csr-recorder bumped to 0.17.28
+
 ## [0.18.22](https://github.com/spotify/confidence-sdk-js/compare/session-recording-v0.18.21...session-recording-v0.18.22) (2026-11-25)
 
 
