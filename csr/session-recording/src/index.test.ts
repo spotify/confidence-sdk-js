@@ -536,10 +536,12 @@ describe('viewport gate', () => {
     width,
     height,
     prerendering = false,
+    visibilityState = 'visible',
   }: {
     width: number;
     height: number;
     prerendering?: boolean;
+    visibilityState?: DocumentVisibilityState;
   }) {
     const windowTarget = new EventTarget();
     const documentTarget = new EventTarget();
@@ -547,6 +549,7 @@ describe('viewport gate', () => {
       window: Object.assign(windowTarget, { innerWidth: width, innerHeight: height }),
       document: Object.assign(documentTarget, {
         prerendering,
+        visibilityState,
         documentElement: { clientWidth: width, clientHeight: height },
         body: { clientWidth: width, clientHeight: height },
       }),
@@ -616,6 +619,36 @@ describe('viewport gate', () => {
 
     expect(createUploader).toHaveBeenCalledOnce();
     expect(record).toHaveBeenCalledOnce();
+  });
+
+  it('waits while the page is hidden and starts once it becomes visible', async () => {
+    const page = stubPage({ width: 1280, height: 800, visibilityState: 'hidden' });
+    createUploader.mockResolvedValueOnce(mockUploader());
+    record.mockReturnValueOnce(() => {});
+
+    initSessionRecorder({ clientSecret: 'secret' });
+    await flushPromises();
+    expect(createUploader).not.toHaveBeenCalled();
+
+    page.document.visibilityState = 'visible';
+    page.document.dispatchEvent(new Event('visibilitychange'));
+    await flushPromises();
+
+    expect(createUploader).toHaveBeenCalledOnce();
+    expect(record).toHaveBeenCalledOnce();
+  });
+
+  it('does not start when a deferred page gets a viewport as it is being hidden', async () => {
+    const page = stubPage({ width: 0, height: 0 });
+
+    initSessionRecorder({ clientSecret: 'secret' });
+    page.document.visibilityState = 'hidden';
+    resize(page, 1280, 800);
+    page.document.dispatchEvent(new Event('visibilitychange'));
+    await flushPromises();
+
+    expect(createUploader).not.toHaveBeenCalled();
+    expect(record).not.toHaveBeenCalled();
   });
 
   it('applies to start() in manual mode', async () => {
