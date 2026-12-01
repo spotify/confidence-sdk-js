@@ -32,7 +32,10 @@ jobs:
           include-component-in-tag: true
       - name: Debug release-please outputs
         shell: bash
-        run: echo '${{ toJSON(steps.release.outputs) }}'
+        # Passed through env: interpolating it into the script breaks on quotes in commit titles (e.g. "don't").
+        env:
+          OUTPUTS: ${{ toJSON(steps.release.outputs) }}
+        run: echo "$OUTPUTS"
 
   Build-And-Publish:
     environment: deployment
