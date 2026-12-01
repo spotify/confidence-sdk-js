@@ -1,7 +1,8 @@
 /**
- * Calls `onReady` once the page is visible to a person: not prerendering, and with a non-zero
- * viewport. Headless browsers, prerenders and zero-size iframes otherwise produce recordings
- * of a 0px-wide page that nobody saw. If the page never qualifies, `onReady` is never called.
+ * Calls `onReady` once the page is visible to a person: not prerendering, not hidden, and with a
+ * non-zero viewport. Headless browsers, prerenders, background tabs and zero-size iframes
+ * otherwise produce recordings of a page that nobody saw. If the page never qualifies, `onReady`
+ * is never called.
  *
  * Outside a browser it calls `onReady` straight away. Returns a function that cancels the wait.
  */
@@ -34,6 +35,9 @@ export function whenViewportReady(onReady: () => void, debugLogger?: (msg: strin
 
 function isReady(): boolean {
   if ((document as Document & { prerendering?: boolean }).prerendering) return false;
+  // A deferred page re-checks on `visibilitychange`, which also fires as the page is hidden or
+  // closed. Starting then records a page that is going away, often with no full snapshot.
+  if (document.visibilityState === 'hidden') return false;
   return viewportWidth() > 0 && viewportHeight() > 0;
 }
 
