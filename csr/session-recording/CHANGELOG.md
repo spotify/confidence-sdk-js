@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.24](https://github.com/spotify/confidence-sdk-js/compare/session-recording-v0.18.23...session-recording-v0.18.24) (2026-12-01)
+
+
+### 🐛 Bug Fixes
+
+* **session-recording:** don't start recording a hidden page ([#498](https://github.com/spotify/confidence-sdk-js/issues/498)) ([e48db93](https://github.com/spotify/confidence-sdk-js/commit/e48db9383b153b27978a1c400f51ce739d93b46a))
+
 ## [0.18.23](https://github.com/spotify/confidence-sdk-js/compare/session-recording-v0.18.22...session-recording-v0.18.23) (2026-11-30)
 
 
