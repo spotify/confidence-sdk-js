@@ -57,7 +57,7 @@ export class Telemetry {
     return data => {
       this.logger?.debug?.(LibraryTraces_TraceId[id], data);
       const trace: LibraryTraces_Trace = { id, ...data };
-      const traceSize = LibraryTraces_Trace.encode(trace).finish().byteLength;
+      const traceSize = JSON.stringify(LibraryTraces_Trace.toJSON(trace)).length;
       if (this.bufferBytes + traceSize >= this.maxBufferBytes) {
         this.onFlush?.();
       }
