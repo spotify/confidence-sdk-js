@@ -47,15 +47,39 @@ describe('collectBoxes', () => {
 });
 
 describe('startMaskingOverlay', () => {
-  it('draws a box per element, reports counts, and removes them on stop', () => {
-    document.body.innerHTML = '<p>a</p><p data-csr-unmask>b</p>';
-    const layer = document.createElement('div');
+  it('paints masked text as stars, outlines recorded text on request, and clears on stop', () => {
+    document.body.innerHTML = '<p>secret</p><p data-csr-unmask>shown</p>';
+    const canvas = document.createElement('canvas');
+    const context: Record<string, ReturnType<typeof vi.fn>> = {};
+    for (const name of [
+      'setTransform',
+      'fillRect',
+      'strokeRect',
+      'fillText',
+      'measureText',
+      'save',
+      'restore',
+      'beginPath',
+      'rect',
+      'clip',
+    ])
+      context[name] = vi.fn();
+    context.measureText.mockReturnValue({ width: 10 });
+    // jsdom has no text layout.
+    Range.prototype.getClientRects = () => [rect(10)] as unknown as DOMRectList;
+    vi.spyOn(canvas, 'getContext').mockReturnValue(context as unknown as CanvasRenderingContext2D);
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => {
+      callback(0);
+      return 1;
+    });
     const onCounts = vi.fn();
-    const overlay = startMaskingOverlay(layer, createElementPrivacyClassifier({ maskAllText: true }), onCounts);
-    expect(layer.querySelectorAll('.box.masked')).toHaveLength(1);
-    expect(layer.querySelectorAll('.box.visible')).toHaveLength(1);
+    const overlay = startMaskingOverlay(canvas, createElementPrivacyClassifier({ maskAllText: true }), onCounts);
     expect(onCounts).toHaveBeenCalledWith({ visible: 1, masked: 1, blocked: 0 });
+    expect(context.fillText).toHaveBeenCalledWith('**********', expect.any(Number), expect.any(Number));
+    expect(context.strokeRect).not.toHaveBeenCalled();
+    overlay.outlineRecorded(true);
+    expect(context.strokeRect).toHaveBeenCalledTimes(1);
     overlay.stop();
-    expect(layer.children).toHaveLength(0);
+    expect(canvas.width).toBe(0);
   });
 });
