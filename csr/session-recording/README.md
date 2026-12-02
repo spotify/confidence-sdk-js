@@ -34,6 +34,7 @@ const recorder = initSessionRecorder({
     selectors: ['.pii', '[data-sensitive]'],
     attributes: ['data-user-email'], // masked on every element
     dropdowns: true, // mask <select> and <datalist> options (default false)
+    urls: 'strip-query', // 'strip-query' (default) | 'keep' | (url, { attribute, element }) => string
   },
   blocking: {
     selectors: ['video', '.third-party-widget'],
@@ -90,7 +91,7 @@ The selected value of a `<select>` follows input masking, but its option labels 
 
 ### Masking attributes
 
-Wherever text is masked, the values of `title`, `placeholder`, `aria-label` and `alt` on the same elements are masked too. Other attributes, such as `href` or your own `data-*` attributes, are recorded as-is. To mask more, list them in `masking.attributes`. Listed attributes are masked on every element, whether or not its text is masked, except under a nearer `data-csr-unmask`.
+Wherever text is masked, the values of `title`, `placeholder`, `aria-label` and `alt` on the same elements are masked too. Other attributes, such as your own `data-*` attributes, are recorded as-is, and link and form URLs follow `masking.urls` (see [Masking URLs](#masking-urls)). To mask more, list them in `masking.attributes`. Listed attributes are masked on every element, whether or not its text is masked, except under a nearer `data-csr-unmask`.
 
 This config masks form inputs and dropdown options, the text and `aria-label`, `alt`, `placeholder`, `title` and `value` attributes inside three PII selectors, and records all other text:
 
@@ -103,6 +104,22 @@ masking: {
 ```
 
 Prefer a stable attribute such as `data-pii` over class or `aria-label` selectors: a renamed CSS module or a translated label silently stops matching.
+
+### Masking URLs
+
+Links and forms often carry tokens and ids in their query strings. At every masking level, the query string and fragment are removed by default from `href`, `xlink:href` and `ping` on `<a>` and `<area>`, `action` on `<form>`, and `formaction` on `<button>` and `<input>`, so `/register?token=abc#plan` is recorded as `/register`. The path is kept, so the replay still shows where a link goes.
+
+Other URLs, such as stylesheets (`<link href>`), SVG sprites (`<use href>`) and `src`, are recorded as they are so the replay can still load them. So are `mailto:` and `tel:` links, including any `subject` or `body` in their query. Tokens in a URL's path, such as `/reset/<token>`, are not removed: rewrite them with a function, or hide the attribute with `masking.attributes`.
+
+Set `masking.urls: 'keep'` to record URLs in full, or pass a function to keep the parameters you need:
+
+```typescript
+masking: {
+  urls: (url, { attribute }) => (attribute === 'href' ? url.replace(/token=[^&#]*/g, 'token=REDACTED') : url.split('?')[0]),
+},
+```
+
+The function is called once for each of those link and form URLs, and once for each URL in a `ping`. If it throws or returns something other than a string, the query is stripped and a `SECURITY` warning is logged through `debugLogger`. To hide a URL completely, add the attribute to `masking.attributes`.
 
 ### Migrating from flat options
 

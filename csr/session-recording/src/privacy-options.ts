@@ -1,4 +1,4 @@
-import type { RecordingConfig } from '@spotify-confidence/csr-recorder';
+import type { RecordingConfig, UrlMasking } from '@spotify-confidence/csr-recorder';
 
 /**
  * How much the recorder masks before anything leaves the page. Each level includes the one below:
@@ -20,6 +20,12 @@ export interface MaskingOptions {
   attributes?: string[];
   /** Mask the option labels and values of every `<select>` and `<datalist>`. Defaults to `false`. */
   dropdowns?: boolean;
+  /**
+   * How URLs in `href`, `action` and `formaction` are recorded, at any level. Defaults to
+   * `'strip-query'`, which removes query strings and fragments. Pass `'keep'` to record them, or a
+   * function to rewrite each URL; if it throws or returns a non-string, the query is stripped.
+   */
+  urls?: UrlMasking;
 }
 
 export interface BlockingOptions {
@@ -49,7 +55,7 @@ export function resolvePrivacyOptions(
   debugLogger?: (message: string) => void,
 ): Pick<
   RecordingConfig,
-  'maskSelectors' | 'maskAttributes' | 'maskDropdowns' | 'maskAllText' | 'maskInputs' | 'blockSelectors'
+  'maskSelectors' | 'maskAttributes' | 'maskDropdowns' | 'maskUrls' | 'maskAllText' | 'maskInputs' | 'blockSelectors'
 > {
   const { masking = {}, blocking = {} } = options;
   const deprecated = (['maskSelectors', 'blockSelectors', 'maskInputs'] as const).filter(
@@ -73,6 +79,7 @@ export function resolvePrivacyOptions(
     maskSelectors: masking.selectors ?? options.maskSelectors,
     maskAttributes: masking.attributes,
     maskDropdowns: masking.dropdowns,
+    maskUrls: masking.urls,
     maskAllText: level === 'text',
     maskInputs: level !== 'none',
     blockSelectors: blocking.selectors ?? options.blockSelectors,

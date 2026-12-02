@@ -1,5 +1,11 @@
-import { RecordingPluginName, type RecordingEvent } from '@spotify-confidence/csr-common';
-import { RecordingConfig, DEFAULT_MASK_SELECTORS, DEFAULT_BLOCK_SELECTORS } from '../types';
+import { RecordingPluginName, stripUrlQueryAndHash, type RecordingEvent } from '@spotify-confidence/csr-common';
+import {
+  RecordingConfig,
+  DEFAULT_MASK_SELECTORS,
+  DEFAULT_BLOCK_SELECTORS,
+  type UrlAttribute,
+  type UrlMasking,
+} from '../types';
 import { RecordingEngine } from './index';
 import { EventType, IncrementalSource, MouseInteractions, record, takeFullSnapshot, type recordOptions } from 'rrweb';
 import { getConsoleCapturePlugin } from './console-capture-plugin';
@@ -8,6 +14,28 @@ import { isElement, isMasked, maskingFor, maskWithStars, type Masking } from './
 
 // rrweb's text masking never reaches attributes, so these are masked wherever text is.
 const TEXT_ATTRIBUTES = new Set(['title', 'placeholder', 'aria-label', 'alt']);
+// Only navigation URLs: stylesheet, sprite and media URLs need their query or fragment to replay.
+const LINK_URL_ATTRIBUTES: [string, UrlAttribute][] = [
+  ['href', 'href'],
+  ['xlink:href', 'href'],
+  ['ping', 'ping'],
+];
+const URL_ATTRIBUTES_BY_TAG: Record<string, [string, UrlAttribute][]> = {
+  a: LINK_URL_ATTRIBUTES,
+  area: LINK_URL_ATTRIBUTES,
+  form: [['action', 'action']],
+  button: [['formaction', 'formaction']],
+  input: [['formaction', 'formaction']],
+};
+// When the element can't be identified, strip every URL attribute rather than record it unredacted.
+const ALL_URL_ATTRIBUTES = [
+  ...new Map(
+    Object.values(URL_ATTRIBUTES_BY_TAG)
+      .flat()
+      .map(entry => [entry[0], entry]),
+  ).values(),
+];
+const CONTACT_URL = /^\s*(mailto|tel):/i;
 
 type RrwebPlugin = NonNullable<recordOptions<RecordingEvent>['plugins']>[number];
 
@@ -207,7 +235,59 @@ function isTextValue(name: string, element: Element | null): boolean {
   }
 }
 
-function maskAttributes(attributes: Record<string, unknown>, element: Element | null, masking: Masking): void {
+type UrlRewriter = (url: string, attribute: UrlAttribute, element: Element | null) => string;
+
+function urlRewriter(maskUrls: UrlMasking | undefined, warn: (message: string) => void): UrlRewriter | null {
+  if (maskUrls === 'keep') return null;
+  if (typeof maskUrls !== 'function') {
+    if (maskUrls !== undefined && maskUrls !== 'strip-query') {
+      warn(`SECURITY: unknown maskUrls '${String(maskUrls)}'; stripping URL queries`);
+    }
+    return url => stripUrlQueryAndHash(url);
+  }
+  return (url, attribute, element) => {
+    try {
+      const result = maskUrls(url, { attribute, element });
+      if (typeof result === 'string') return result;
+      warn('SECURITY: maskUrls returned a non-string; stripping URL queries');
+    } catch (_error) {
+      warn('SECURITY: maskUrls threw; stripping URL queries');
+    }
+    return stripUrlQueryAndHash(url);
+  };
+}
+
+function rewriteUrls(
+  attributes: Record<string, unknown>,
+  tagName: string | undefined,
+  element: Element | null,
+  rewrite: UrlRewriter,
+): void {
+  const tag = (tagName ?? element?.localName)?.toLowerCase();
+  const urlAttributes = tag === undefined ? ALL_URL_ATTRIBUTES : URL_ATTRIBUTES_BY_TAG[tag];
+  if (!urlAttributes) return;
+  for (const [name, attribute] of urlAttributes) {
+    const value = attributes[name];
+    if (typeof value !== 'string' || CONTACT_URL.test(value)) continue;
+    attributes[name] =
+      attribute === 'ping'
+        ? value
+            .split(/\s+/)
+            .filter(Boolean)
+            .map(url => rewrite(url, attribute, element))
+            .join(' ')
+        : rewrite(value, attribute, element);
+  }
+}
+
+function maskAttributes(
+  attributes: Record<string, unknown>,
+  element: Element | null,
+  masking: Masking,
+  rewriteUrl: UrlRewriter | null,
+  tagName?: string,
+): void {
+  if (rewriteUrl) rewriteUrls(attributes, tagName, element, rewriteUrl);
   const followsText = (name: string) => TEXT_ATTRIBUTES.has(name) || isTextValue(name, element);
   const names = Object.keys(attributes).filter(
     name => typeof attributes[name] === 'string' && (followsText(name) || masking.maskAttributes.has(name)),
@@ -224,14 +304,19 @@ function maskAttributes(attributes: Record<string, unknown>, element: Element | 
   }
 }
 
-function maskAttributesInTree(node: SerializedNode, getNode: (id: number) => Element | null, masking: Masking): void {
+function maskAttributesInTree(
+  node: SerializedNode,
+  getNode: (id: number) => Element | null,
+  masking: Masking,
+  rewriteUrl: UrlRewriter | null,
+): void {
   if (node.type === 2 && node.attributes && node.id !== undefined) {
-    maskAttributes(node.attributes, getNode(node.id), masking);
+    maskAttributes(node.attributes, getNode(node.id), masking, rewriteUrl, node.tagName);
   }
-  node.childNodes?.forEach(child => maskAttributesInTree(child, getNode, masking));
+  node.childNodes?.forEach(child => maskAttributesInTree(child, getNode, masking, rewriteUrl));
 }
 
-function maskedAttributesPlugin(masking: Masking): RrwebPlugin {
+function maskedAttributesPlugin(masking: Masking, rewriteUrl: UrlRewriter | null): RrwebPlugin {
   let getNode: (id: number) => Element | null = () => null;
 
   return {
@@ -246,11 +331,11 @@ function maskedAttributesPlugin(masking: Masking): RrwebPlugin {
     },
     eventProcessor: event => {
       if (event.type === EventType.FullSnapshot) {
-        maskAttributesInTree(event.data.node as SerializedNode, getNode, masking);
+        maskAttributesInTree(event.data.node as SerializedNode, getNode, masking, rewriteUrl);
       } else if (event.type === EventType.IncrementalSnapshot && event.data.source === IncrementalSource.Mutation) {
-        event.data.adds.forEach(add => maskAttributesInTree(add.node as SerializedNode, getNode, masking));
+        event.data.adds.forEach(add => maskAttributesInTree(add.node as SerializedNode, getNode, masking, rewriteUrl));
         event.data.attributes.forEach(change =>
-          maskAttributes(change.attributes as Record<string, unknown>, getNode(change.id), masking),
+          maskAttributes(change.attributes as Record<string, unknown>, getNode(change.id), masking, rewriteUrl),
         );
       }
       return event;
@@ -281,6 +366,7 @@ export class RrwebEngine implements RecordingEngine {
     const blockSelectors = config.blockSelectors ?? DEFAULT_BLOCK_SELECTORS;
 
     const masking = maskingFor(config, maskSelectors);
+    const rewriteUrl = urlRewriter(config.maskUrls, createOnceLogger(config.debugLogger));
     if (masking.maskAllText && config.maskInputs === false) {
       createOnceLogger(config.debugLogger)(
         'SECURITY: maskAllText is on but maskInputs is false, so typed and pre-filled input values are recorded unmasked',
@@ -291,7 +377,7 @@ export class RrwebEngine implements RecordingEngine {
       clickModifiersPlugin(),
       clipboardActionsPlugin(),
       blockedElementLabelsPlugin(),
-      maskedAttributesPlugin(masking),
+      maskedAttributesPlugin(masking, rewriteUrl),
     ];
     const consoleCapturePlugin = getConsoleCapturePlugin(config.captureConsoleLogs, config.debugLogger);
     if (consoleCapturePlugin) plugins.push(consoleCapturePlugin);

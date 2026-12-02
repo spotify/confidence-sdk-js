@@ -308,3 +308,119 @@ describe('combined selector and attribute masking', () => {
     expect(wire).toContain('Public tooltip');
   });
 });
+
+describe('maskUrls', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  const page =
+    '<a href="/register/planinfo?external_transaction_token=tok123#plan">Plans</a>' +
+    '<form action="/search?session=abc"><button formaction="/save?id=42">Save</button></form>';
+
+  it('strips queries and fragments from href, action and formaction by default', async () => {
+    const wire = await recordedText({}, page);
+    expect(wire).toContain('/register/planinfo');
+    expect(wire).not.toContain('tok123');
+    expect(wire).not.toContain('#plan');
+    expect(wire).toContain('/search');
+    expect(wire).not.toContain('session=abc');
+    expect(wire).toContain('/save');
+    expect(wire).not.toContain('id=42');
+  });
+
+  it('strips queries from links added and changed after the snapshot', async () => {
+    const wire = await recordedText({}, '<div id="root"><a id="link" href="/a">A</a></div>', () => {
+      document.getElementById('root')!.insertAdjacentHTML('beforeend', '<a href="/b?added=tok456">B</a>');
+      document.getElementById('link')!.setAttribute('href', '/a?changed=tok789');
+    });
+    expect(wire).not.toContain('tok456');
+    expect(wire).not.toContain('tok789');
+  });
+
+  it('leaves stylesheet, sprite and media URLs alone so the replay still loads them', async () => {
+    const wire = await recordedText(
+      {},
+      '<link rel="stylesheet" href="https://fonts.example.com/css2?family=Inter">' +
+        '<svg><use href="#icon-search"></use><use href="/sprite.svg#icon-x"></use></svg>',
+    );
+    expect(wire).toContain('family=Inter');
+    expect(wire).toContain('#icon-search');
+    expect(wire).toContain('/sprite.svg#icon-x');
+  });
+
+  it('strips area, SVG link and ping URLs', async () => {
+    const wire = await recordedText(
+      {},
+      '<map><area href="/a?area_token=tok1"></map>' +
+        '<svg><a xlink:href="/b?svg_token=tok2"><text>x</text></a></svg>' +
+        '<a href="/c" ping="/p?ping_token=tok3 https://t.example.com/q?id=tok4">c</a>',
+    );
+    expect(wire).not.toContain('tok1');
+    expect(wire).not.toContain('tok2');
+    expect(wire).not.toContain('tok3');
+    expect(wire).not.toContain('tok4');
+    expect(wire).toContain('https://t.example.com/q');
+  });
+
+  it('leaves src, mailto and tel links alone', async () => {
+    const wire = await recordedText(
+      {},
+      '<img src="/cover.jpg?w=320"><a href="mailto:help@example.com?subject=Hi">Mail</a><a href="tel:+46123">Call</a>',
+    );
+    expect(wire).toContain('/cover.jpg?w=320');
+    expect(wire).toContain('mailto:help@example.com?subject=Hi');
+    expect(wire).toContain('tel:+46123');
+  });
+
+  it("records URLs as they are with 'keep'", async () => {
+    const wire = await recordedText({ maskUrls: 'keep' }, page);
+    expect(wire).toContain('external_transaction_token=tok123');
+    expect(wire).toContain('session=abc');
+  });
+
+  it('applies a custom function with the attribute name', async () => {
+    const seen: string[] = [];
+    const wire = await recordedText(
+      {
+        maskUrls: (url, { attribute }) => {
+          seen.push(attribute);
+          return url.replace(/external_transaction_token=[^&#]*/, 'external_transaction_token=REDACTED');
+        },
+      },
+      page,
+    );
+    expect(wire).toContain('external_transaction_token=REDACTED');
+    expect(wire).not.toContain('tok123');
+    expect(seen).toEqual(expect.arrayContaining(['href', 'action', 'formaction']));
+  });
+
+  it('strips queries when the custom function throws or returns a non-string', async () => {
+    const logs: string[] = [];
+    const throwing = await recordedText(
+      {
+        maskUrls: () => {
+          throw new Error('boom');
+        },
+        debugLogger: message => logs.push(message),
+      },
+      page,
+    );
+    expect(throwing).not.toContain('tok123');
+    expect(throwing).toContain('/register/planinfo');
+    expect(logs.some(log => log.includes('maskUrls threw'))).toBe(true);
+
+    const nonString = await recordedText({ maskUrls: (() => undefined) as never }, page);
+    expect(nonString).not.toContain('tok123');
+  });
+
+  it('strips queries for an unknown setting', async () => {
+    const wire = await recordedText({ maskUrls: 'strip' as never }, page);
+    expect(wire).not.toContain('tok123');
+  });
+
+  it('still masks the whole value when href is in maskAttributes', async () => {
+    const wire = await recordedText({ maskAttributes: ['href'] }, page);
+    expect(wire).not.toContain('/register/planinfo');
+  });
+});
