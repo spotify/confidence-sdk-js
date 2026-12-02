@@ -26,7 +26,7 @@ export const REVIEW_PANEL_SELECTOR = '[data-confidence-privacy-review-controls]'
 
 /** The privacy settings a review records with, defaults included, as shown in the viewer. */
 export interface EffectivePrivacyConfig {
-  masking: { level: MaskingLevel; selectors: string[]; attributes: string[] };
+  masking: { level: MaskingLevel; selectors: string[]; attributes: string[]; textAttributes: string[] };
   blocking: { selectors: string[] };
   capture: {
     consoleLogs: CaptureSummary & { levels?: string[] };
@@ -56,8 +56,9 @@ function effectiveConfig(resolved: RecordingConfig, capture: ReviewCaptureOption
   return {
     masking: {
       level,
-      selectors: resolved.maskSelectors ?? DEFAULT_MASK_SELECTORS,
+      selectors: [...new Set([...DEFAULT_MASK_SELECTORS, ...(resolved.maskSelectors ?? [])])],
       attributes: resolved.maskAttributes ?? [],
+      textAttributes: resolved.maskTextAttributes ?? [],
     },
     blocking: {
       selectors: (resolved.blockSelectors ?? DEFAULT_BLOCK_SELECTORS).filter(s => s !== REVIEW_PANEL_SELECTOR),

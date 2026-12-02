@@ -204,3 +204,114 @@ describe('maskAttributes', () => {
     expect(wire).toContain('/orders');
   });
 });
+
+describe('dropdowns under input masking', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  const dropdown =
+    '<select><option value="saved-address-id">12 Jane Street</option></select>' +
+    '<datalist id="cities"><option value="Stockholm">Stockholm</option></datalist>';
+
+  it('masks option labels and values by default', async () => {
+    const wire = await recordedText({}, dropdown);
+    expect(wire).not.toContain('12 Jane Street');
+    expect(wire).not.toContain('saved-address-id');
+    expect(wire).not.toContain('Stockholm');
+  });
+
+  it('masks options added after the initial snapshot', async () => {
+    const wire = await recordedText({}, '<select id="s"></select>', () => {
+      const option = document.createElement('option');
+      option.value = 'late-value';
+      option.textContent = 'Late label';
+      document.getElementById('s')!.appendChild(option);
+    });
+    expect(wire).not.toContain('late-value');
+    expect(wire).not.toContain('Late label');
+  });
+
+  it('records dropdowns as they are when input masking is off', async () => {
+    const wire = await recordedText({ maskInputs: false }, dropdown);
+    expect(wire).toContain('12 Jane Street');
+    expect(wire).toContain('saved-address-id');
+  });
+});
+
+describe('maskTextAttributes', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('masks the listed attributes only where text is masked', async () => {
+    const wire = await recordedText(
+      { maskSelectors: ['[data-pii]'], maskTextAttributes: ['value', 'data-user'] },
+      '<div data-pii><button value="pii-value" data-user="pii-user">x</button></div>' +
+        '<button value="public-value" data-user="public-user">y</button>',
+    );
+    expect(wire).not.toContain('pii-value');
+    expect(wire).not.toContain('pii-user');
+    expect(wire).toContain('public-value');
+    expect(wire).toContain('public-user');
+  });
+});
+
+describe('custom maskSelectors', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('keep data-csr-mask without maskAllText', async () => {
+    const wire = await recordedText(
+      { maskSelectors: ['[data-pii]'] },
+      '<p data-csr-mask>tagged-secret</p><p data-pii>pii-secret</p><p>public-copy</p>',
+    );
+    expect(wire).not.toContain('tagged-secret');
+    expect(wire).not.toContain('pii-secret');
+    expect(wire).toContain('public-copy');
+  });
+});
+
+describe('combined selector and attribute masking', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('masks every listed PII location and keeps public text', async () => {
+    const wire = await recordedText(
+      {
+        maskSelectors: ['[data-pii]', '[aria-label^="Account menu for"]', '[class*="AddressCard_root"]'],
+        maskTextAttributes: ['value'],
+      },
+      '<h1>Order summary</h1>' +
+        '<input value="typed-email@example.com"><textarea>typed-note</textarea>' +
+        '<button aria-label="Account menu for avatar-user" title="avatar-title"><img alt="avatar-alt"></button>' +
+        '<section class="AddressCard_root__x1y2"><p>Saved address line</p></section>' +
+        '<span data-pii title="pii-title" data-x="1"><img alt="pii-alt"><input placeholder="pii-placeholder">' +
+        '<button value="pii-button-value">Pay</button></span>' +
+        '<select><option value="option-value">Option label</option></select>' +
+        '<button value="public-value" title="Public tooltip">Continue</button>',
+    );
+    for (const secret of [
+      'typed-email@example.com',
+      'typed-note',
+      'avatar-user',
+      'avatar-title',
+      'avatar-alt',
+      'Saved address line',
+      'pii-title',
+      'pii-alt',
+      'pii-placeholder',
+      'pii-button-value',
+      'option-value',
+      'Option label',
+    ]) {
+      expect(wire).not.toContain(secret);
+    }
+    expect(wire).toContain('Order summary');
+    expect(wire).toContain('Continue');
+    expect(wire).toContain('public-value');
+    expect(wire).toContain('Public tooltip');
+  });
+});

@@ -200,7 +200,7 @@ function isTextValue(name: string, element: Element | null): boolean {
 
 function maskAttributes(attributes: Record<string, unknown>, element: Element | null, masking: Masking): void {
   const followsText = (name: string) =>
-    TEXT_ATTRIBUTES.has(name) || (masking.maskAllText && isTextValue(name, element));
+    TEXT_ATTRIBUTES.has(name) || masking.textAttributes.has(name) || isTextValue(name, element);
   const names = Object.keys(attributes).filter(
     name => typeof attributes[name] === 'string' && (followsText(name) || masking.maskAttributes.has(name)),
   );

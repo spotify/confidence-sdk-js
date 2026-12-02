@@ -102,18 +102,18 @@ describe('RrwebEngine', () => {
     expect(recordSpy.mock.calls[0][0].maskAllInputs).toBe(false);
   });
 
-  it('joins maskSelectors with `,` for maskTextSelector', () => {
+  it('adds maskSelectors to the default and dropdown selectors for maskTextSelector', () => {
     new RrwebEngine().start({ maskSelectors: ['.private', '[data-pii]'] }, () => {});
-    expect(recordSpy.mock.calls[0][0].maskTextSelector).toBe('.private,[data-pii]');
+    expect(recordSpy.mock.calls[0][0].maskTextSelector).toBe('[data-csr-mask],.private,[data-pii],select,datalist');
   });
 
-  it('omits maskTextSelector when maskSelectors is explicitly empty', () => {
+  it('keeps the default selector when maskSelectors is explicitly empty', () => {
     new RrwebEngine().start({ maskSelectors: [] }, () => {});
-    expect(recordSpy.mock.calls[0][0]).not.toHaveProperty('maskTextSelector');
+    expect(recordSpy.mock.calls[0][0].maskTextSelector).toBe('[data-csr-mask],select,datalist');
   });
 
-  it('applies default maskTextSelector when maskSelectors is absent', () => {
-    new RrwebEngine().start({}, () => {});
+  it('leaves dropdowns out of maskTextSelector when input masking is off', () => {
+    new RrwebEngine().start({ maskInputs: false }, () => {});
     expect(recordSpy.mock.calls[0][0].maskTextSelector).toBe('[data-csr-mask]');
   });
 

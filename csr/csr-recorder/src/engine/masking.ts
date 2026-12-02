@@ -4,6 +4,9 @@ import { DEFAULT_BLOCK_SELECTORS, DEFAULT_MASK_SELECTORS, type RecordingConfig }
 
 const UNMASK_SELECTOR = '[data-csr-unmask]';
 
+// Option labels and values are the same data a user picks, so they follow input masking.
+const DROPDOWN_SELECTORS = ['select', 'datalist'];
+
 export function maskWithStars(text: string): string {
   return text.replace(/\S/g, '*');
 }
@@ -34,7 +37,12 @@ function distanceToMatch(element: Element, selector: string, limit: number = Inf
   return -1;
 }
 
-export type Masking = { maskAllText: boolean; maskSelector: string; maskAttributes: Set<string> };
+export type Masking = {
+  maskAllText: boolean;
+  maskSelector: string;
+  maskAttributes: Set<string>;
+  textAttributes: Set<string>;
+};
 
 /** Whether text on this element is masked. Under maskAllText the nearer of mask and unmask wins; ties mask. */
 export function isMasked(element: Element | null, { maskAllText, maskSelector }: Masking): boolean {
@@ -46,9 +54,15 @@ export function isMasked(element: Element | null, { maskAllText, maskSelector }:
 
 export function maskingFor(config: RecordingConfig, maskSelectors: string[]): Masking {
   const maskAllText = config.maskAllText ?? false;
-  // Under maskAllText, data-csr-mask keeps working alongside custom maskSelectors.
-  const selectors = maskAllText ? [...new Set([...DEFAULT_MASK_SELECTORS, ...maskSelectors])] : maskSelectors;
-  return { maskAllText, maskSelector: selectors.join(','), maskAttributes: new Set(config.maskAttributes) };
+  // Custom selectors add to data-csr-mask rather than replace it.
+  const selectors = new Set([...DEFAULT_MASK_SELECTORS, ...maskSelectors]);
+  if (config.maskInputs !== false) DROPDOWN_SELECTORS.forEach(selector => selectors.add(selector));
+  return {
+    maskAllText,
+    maskSelector: [...selectors].join(','),
+    maskAttributes: new Set(config.maskAttributes),
+    textAttributes: new Set(config.maskTextAttributes),
+  };
 }
 
 /** How the recorder would capture one element, for showing a config's effect on a live page. */
