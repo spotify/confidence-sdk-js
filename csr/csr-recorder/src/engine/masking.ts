@@ -41,7 +41,6 @@ export type Masking = {
   maskAllText: boolean;
   maskSelector: string;
   maskAttributes: Set<string>;
-  textAttributes: Set<string>;
   maskDropdowns: boolean;
 };
 
@@ -63,7 +62,6 @@ export function maskingFor(config: RecordingConfig, maskSelectors: string[]): Ma
     maskAllText,
     maskSelector: [...selectors].join(','),
     maskAttributes: new Set(config.maskAttributes),
-    textAttributes: new Set(config.maskTextAttributes),
     maskDropdowns,
   };
 }

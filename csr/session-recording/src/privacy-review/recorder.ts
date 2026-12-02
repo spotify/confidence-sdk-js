@@ -30,7 +30,6 @@ export interface EffectivePrivacyConfig {
     level: MaskingLevel;
     selectors: string[];
     attributes: string[];
-    textAttributes: string[];
     dropdowns: boolean;
   };
   blocking: { selectors: string[] };
@@ -64,7 +63,6 @@ function effectiveConfig(resolved: RecordingConfig, capture: ReviewCaptureOption
       level,
       selectors: resolved.maskSelectors ?? DEFAULT_MASK_SELECTORS,
       attributes: resolved.maskAttributes ?? [],
-      textAttributes: resolved.maskTextAttributes ?? [],
       dropdowns: resolved.maskDropdowns ?? false,
     },
     blocking: {

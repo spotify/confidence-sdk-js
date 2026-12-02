@@ -83,7 +83,7 @@ describe('startPrivacyReviewRecording', () => {
           level: 'inputs',
           selectors: ['[data-csr-mask]'],
           attributes: [],
-          textAttributes: [],
+
           dropdowns: false,
         },
         blocking: { selectors: ['[data-csr-block]', 'video'] },
@@ -248,7 +248,7 @@ describe('startPrivacyReviewRecording', () => {
         level: 'text',
         selectors: ['[data-csr-mask]'],
         attributes: ['href'],
-        textAttributes: [],
+
         dropdowns: false,
       },
       blocking: { selectors: ['.widget'] },

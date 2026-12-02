@@ -248,21 +248,21 @@ describe('maskDropdowns', () => {
   });
 });
 
-describe('maskTextAttributes', () => {
+describe('button values', () => {
   afterEach(() => {
     document.body.innerHTML = '';
   });
 
-  it('masks the listed attributes only where text is masked', async () => {
+  it('are masked only where text is masked', async () => {
     const wire = await recordedText(
-      { maskSelectors: ['[data-pii]'], maskTextAttributes: ['value', 'data-user'] },
-      '<div data-pii><button value="pii-value" data-user="pii-user">x</button></div>' +
-        '<button value="public-value" data-user="public-user">y</button>',
+      { maskSelectors: ['[data-pii]'] },
+      '<div data-pii><button value="pii-button"></button><input type="submit" value="pii-submit"></div>' +
+        '<button value="public-button"></button><input type="submit" value="public-submit">',
     );
-    expect(wire).not.toContain('pii-value');
-    expect(wire).not.toContain('pii-user');
-    expect(wire).toContain('public-value');
-    expect(wire).toContain('public-user');
+    expect(wire).not.toContain('pii-button');
+    expect(wire).not.toContain('pii-submit');
+    expect(wire).toContain('public-button');
+    expect(wire).toContain('public-submit');
   });
 });
 
@@ -275,7 +275,6 @@ describe('combined selector and attribute masking', () => {
     const wire = await recordedText(
       {
         maskSelectors: ['[data-pii]', '[aria-label^="Account menu for"]', '[class*="AddressCard_root"]'],
-        maskTextAttributes: ['value'],
         maskDropdowns: true,
       },
       '<h1>Order summary</h1>' +

@@ -42,12 +42,6 @@ export interface RecordingConfig {
    */
   maskAttributes?: string[];
   /**
-   * Attributes to mask wherever text is masked, in addition to `title`,
-   * `placeholder`, `aria-label` and `alt`. Unlike `maskAttributes`, these stay
-   * readable on elements whose text is recorded.
-   */
-  maskTextAttributes?: string[];
-  /**
    * Mask the option text and `label` / `value` attributes of every `<select>` and
    * `<datalist>`. Defaults to `false`; the selected value of a `<select>`
    * already follows `maskInputs`.
