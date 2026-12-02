@@ -4,6 +4,6 @@
   "packages/sdk": "0.3.26",
   "packages/react": "0.2.25",
   "csr/csr-common": "0.18.18",
-  "csr/csr-recorder": "0.17.28",
-  "csr/session-recording": "0.18.24"
+  "csr/csr-recorder": "0.17.29",
+  "csr/session-recording": "0.18.25"
 }
