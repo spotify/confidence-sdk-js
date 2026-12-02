@@ -14,6 +14,12 @@ describe('resolvePrivacyOptions', () => {
     expect(resolvePrivacyOptions({ masking: { level } })).toMatchObject(expected);
   });
 
+  it('passes URL masking through to the recorder at any level', () => {
+    const rewrite = (url: string) => url;
+    expect(resolvePrivacyOptions({ masking: { level: 'none', urls: 'keep' } })).toMatchObject({ maskUrls: 'keep' });
+    expect(resolvePrivacyOptions({ masking: { urls: rewrite } })).toMatchObject({ maskUrls: rewrite });
+  });
+
   it('passes dropdown masking through to the recorder', () => {
     expect(resolvePrivacyOptions({ masking: { dropdowns: true } })).toMatchObject({
       maskDropdowns: true,
