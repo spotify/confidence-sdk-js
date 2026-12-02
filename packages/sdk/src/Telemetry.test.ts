@@ -1,7 +1,10 @@
 import {
   LibraryTraces_Library,
   LibraryTraces_TraceId,
+  LibraryTraces_Trace_EvaluationTrace_EvaluationErrorCode,
+  LibraryTraces_Trace_EvaluationTrace_EvaluationReason,
   LibraryTraces_Trace_RequestTrace_Status,
+  Monitoring,
 } from './generated/confidence/telemetry/v1/telemetry';
 import { Telemetry } from './Telemetry';
 
@@ -172,7 +175,7 @@ describe('Telemetry', () => {
 
   it('calls onFlush when buffer size reaches threshold', () => {
     const onFlush = jest.fn();
-    const telemetry = new Telemetry({ disabled: false, environment: 'client', maxBufferBytes: 10 });
+    const telemetry = new Telemetry({ disabled: false, environment: 'client', maxBufferBytes: 150 });
     telemetry.onFlush = onFlush;
     const traceConsumer = telemetry.registerLibraryTraces({
       library: LibraryTraces_Library.LIBRARY_CONFIDENCE,
@@ -190,9 +193,32 @@ describe('Telemetry', () => {
     expect(onFlush).toHaveBeenCalledTimes(1);
   });
 
+  it('flushes before the uploaded JSON exceeds the 64KB keepalive limit', () => {
+    const telemetry = new Telemetry({ disabled: false, environment: 'backend' });
+    let snapshot: Monitoring | undefined;
+    telemetry.onFlush = () => {
+      snapshot = telemetry.getSnapshot();
+    };
+    const traceConsumer = telemetry.registerLibraryTraces({
+      library: LibraryTraces_Library.LIBRARY_CONFIDENCE,
+      version: '1.0.0',
+      id: LibraryTraces_TraceId.TRACE_ID_FLAG_EVALUATION,
+    });
+
+    while (!snapshot) {
+      traceConsumer({
+        evaluationTrace: {
+          reason: LibraryTraces_Trace_EvaluationTrace_EvaluationReason.EVALUATION_REASON_TARGETING_MATCH,
+          errorCode: LibraryTraces_Trace_EvaluationTrace_EvaluationErrorCode.EVALUATION_ERROR_CODE_UNSPECIFIED,
+        },
+      });
+    }
+    expect(JSON.stringify(Monitoring.toJSON(snapshot)).length).toBeLessThan(64 * 1024);
+  });
+
   it('resets buffer size after getSnapshot', () => {
     const onFlush = jest.fn();
-    const telemetry = new Telemetry({ disabled: false, environment: 'client', maxBufferBytes: 10 });
+    const telemetry = new Telemetry({ disabled: false, environment: 'client', maxBufferBytes: 150 });
     telemetry.onFlush = onFlush;
     const traceConsumer = telemetry.registerLibraryTraces({
       library: LibraryTraces_Library.LIBRARY_CONFIDENCE,
