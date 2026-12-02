@@ -47,6 +47,16 @@ describe('findPotentialPii', () => {
     expect(findings).toEqual([]);
   });
 
+  it('ignores SVG geometry, whose coordinates look like phone numbers', async () => {
+    const findings = findPotentialPii(
+      await recorded(
+        '<svg viewBox="0 0 1000 1000"><path d="M1004 1400 L1400 3384 C1902 1011 1207 1106"></path>' +
+          '<polygon points="1205 1115 1516 1617 1819 1850"></polygon></svg>',
+      ),
+    );
+    expect(findings).toEqual([]);
+  });
+
   it('rejects card-length numbers that fail the Luhn check', async () => {
     expect(findPotentialPii(await recorded('<p>4111 1111 1111 1112</p>'))).toEqual([]);
   });

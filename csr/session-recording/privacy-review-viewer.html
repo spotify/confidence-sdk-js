@@ -463,8 +463,15 @@
         highlighted = { element: node, outline: node.style.outline, outlineOffset: node.style.outlineOffset };
         node.style.outline = '3px solid #e8590c';
         node.style.outlineOffset = '2px';
-        // Scroll only the replay, not this page (scrollIntoView would scroll both).
+        // Scroll only the replay, not this page (scrollIntoView would scroll both). Apps often scroll
+        // an inner container rather than the window, so centre the node in each scrolling ancestor.
         const replayWindow = node.ownerDocument.defaultView;
+        for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+          if (parent.scrollHeight <= parent.clientHeight) continue;
+          if (!/auto|scroll/.test(replayWindow.getComputedStyle(parent).overflowY)) continue;
+          const offset = node.getBoundingClientRect().top - parent.getBoundingClientRect().top;
+          parent.scrollTop += offset - parent.clientHeight / 2;
+        }
         const box = node.getBoundingClientRect();
         replayWindow?.scrollTo({ top: replayWindow.scrollY + box.top - replayWindow.innerHeight / 2 });
       }
@@ -473,7 +480,9 @@
         if (!player) return;
         playing = false;
         playButton.textContent = 'Play';
-        player.pause(offset);
+        // The replayer applies events strictly before the pause time, so step 1ms past the event
+        // that added or changed the node.
+        player.pause(offset + 1);
         updatePosition();
         highlightNode(nodeId);
       }

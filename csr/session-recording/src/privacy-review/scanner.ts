@@ -72,6 +72,46 @@ const PATTERNS: [PiiKind, RegExp][] = [
 const SENSITIVE_PARAM =
   /[?&#](?:token|access_token|id_token|key|api_key|secret|session|sessionid|auth|password|email)=([^&#\s]+)/gi;
 
+// Numeric geometry and styling attributes (mostly SVG) hold coordinates, not page content,
+// and their digit runs look like phone numbers.
+const NON_CONTENT_ATTRIBUTES = new Set([
+  '_cssText',
+  'd',
+  'points',
+  'viewBox',
+  'transform',
+  'gradientTransform',
+  'patternTransform',
+  'x',
+  'y',
+  'x1',
+  'x2',
+  'y1',
+  'y2',
+  'cx',
+  'cy',
+  'r',
+  'rx',
+  'ry',
+  'dx',
+  'dy',
+  'width',
+  'height',
+  'offset',
+  'rotate',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+  'stroke-width',
+  'path',
+  'values',
+  'keyTimes',
+  'keySplines',
+  'kernelMatrix',
+  'tableValues',
+]);
+
+const isContentAttribute = (name: string) => !NON_CONTENT_ATTRIBUTES.has(name);
+
 function passesLuhn(value: string): boolean {
   const digits = value.replace(/\D/g, '');
   let sum = 0;
@@ -202,8 +242,8 @@ export function findPotentialPii(events: RecordingEvent[]): PiiFinding[] {
       report(node.textContent, 'text', node.id, timestamp);
     }
     for (const [name, value] of Object.entries(node.attributes ?? {})) {
-      // rrweb's inlined stylesheets are CSS, not page content.
-      if (typeof value === 'string' && name !== '_cssText') report(value, 'attribute', node.id, timestamp, name);
+      // rrweb's inlined stylesheets (`_cssText`) and SVG geometry aren't page content.
+      if (typeof value === 'string' && isContentAttribute(name)) report(value, 'attribute', node.id, timestamp, name);
     }
     node.childNodes?.forEach(child => visit(child, timestamp, node.id ?? parentId));
   };
@@ -222,7 +262,8 @@ export function findPotentialPii(events: RecordingEvent[]): PiiFinding[] {
           const info = nodes.get(change.id);
           for (const [name, value] of Object.entries(change.attributes ?? {})) {
             if (info) info.attributes[name] = value;
-            if (typeof value === 'string') report(value, 'attribute', change.id, event.timestamp, name);
+            if (typeof value === 'string' && isContentAttribute(name))
+              report(value, 'attribute', change.id, event.timestamp, name);
           }
         });
       } else if (data.source === IncrementalSource.Input && typeof data.text === 'string') {
