@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.18.25](https://github.com/spotify/confidence-sdk-js/compare/session-recording-v0.18.24...session-recording-v0.18.25) (2026-12-02)
+
+
+### ✨ New Features
+
+* **session-recording:** add opt-in dropdown masking, mask button values with text ([#504](https://github.com/spotify/confidence-sdk-js/issues/504)) ([d7de5d4](https://github.com/spotify/confidence-sdk-js/commit/d7de5d4b1b322952ae921ea55ba5a08a94bd077a))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @spotify-confidence/csr-recorder bumped to 0.17.29
+
 ## [0.18.24](https://github.com/spotify/confidence-sdk-js/compare/session-recording-v0.18.23...session-recording-v0.18.24) (2026-12-01)
 
 
