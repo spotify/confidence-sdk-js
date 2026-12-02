@@ -237,6 +237,15 @@ describe('maskDropdowns', () => {
     expect(wire).not.toContain('late-value');
     expect(wire).not.toContain('Late label');
   });
+
+  it('masks option and group labels when set', async () => {
+    const wire = await recordedText(
+      { maskDropdowns: true },
+      '<select><optgroup label="group-secret"><option label="label-secret" value="v"></option></optgroup></select>',
+    );
+    expect(wire).not.toContain('group-secret');
+    expect(wire).not.toContain('label-secret');
+  });
 });
 
 describe('maskTextAttributes', () => {

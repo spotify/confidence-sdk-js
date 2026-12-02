@@ -48,7 +48,7 @@ export interface RecordingConfig {
    */
   maskTextAttributes?: string[];
   /**
-   * Mask the option labels and `value` attributes of every `<select>` and
+   * Mask the option text and `label` / `value` attributes of every `<select>` and
    * `<datalist>`. Defaults to `false`; the selected value of a `<select>`
    * already follows `maskInputs`.
    */

@@ -198,12 +198,18 @@ function isTextValue(name: string, element: Element | null): boolean {
   return element?.tagName === 'INPUT' && ['submit', 'button'].includes(element.getAttribute('type') ?? '');
 }
 
+// An option's `label` replaces its text in the list, and its `value` is often the same data.
+function isDropdownText(name: string, element: Element | null): boolean {
+  if (element?.tagName === 'OPTION') return name === 'value' || name === 'label';
+  return element?.tagName === 'OPTGROUP' && name === 'label';
+}
+
 function maskAttributes(attributes: Record<string, unknown>, element: Element | null, masking: Masking): void {
   const followsText = (name: string) =>
     TEXT_ATTRIBUTES.has(name) ||
     masking.textAttributes.has(name) ||
     (masking.maskAllText && isTextValue(name, element)) ||
-    (masking.maskDropdowns && name === 'value' && element?.tagName === 'OPTION');
+    (masking.maskDropdowns && isDropdownText(name, element));
   const names = Object.keys(attributes).filter(
     name => typeof attributes[name] === 'string' && (followsText(name) || masking.maskAttributes.has(name)),
   );
