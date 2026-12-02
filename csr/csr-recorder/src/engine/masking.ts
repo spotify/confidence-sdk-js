@@ -4,6 +4,9 @@ import { DEFAULT_BLOCK_SELECTORS, DEFAULT_MASK_SELECTORS, type RecordingConfig }
 
 const UNMASK_SELECTOR = '[data-csr-unmask]';
 
+// Opt-in: option labels and values are often the same data a user picks.
+const DROPDOWN_SELECTORS = ['select', 'datalist'];
+
 export function maskWithStars(text: string): string {
   return text.replace(/\S/g, '*');
 }
@@ -34,7 +37,12 @@ function distanceToMatch(element: Element, selector: string, limit: number = Inf
   return -1;
 }
 
-export type Masking = { maskAllText: boolean; maskSelector: string; maskAttributes: Set<string> };
+export type Masking = {
+  maskAllText: boolean;
+  maskSelector: string;
+  maskAttributes: Set<string>;
+  maskDropdowns: boolean;
+};
 
 /** Whether text on this element is masked. Under maskAllText the nearer of mask and unmask wins; ties mask. */
 export function isMasked(element: Element | null, { maskAllText, maskSelector }: Masking): boolean {
@@ -46,9 +54,16 @@ export function isMasked(element: Element | null, { maskAllText, maskSelector }:
 
 export function maskingFor(config: RecordingConfig, maskSelectors: string[]): Masking {
   const maskAllText = config.maskAllText ?? false;
+  const maskDropdowns = config.maskDropdowns ?? false;
   // Under maskAllText, data-csr-mask keeps working alongside custom maskSelectors.
-  const selectors = maskAllText ? [...new Set([...DEFAULT_MASK_SELECTORS, ...maskSelectors])] : maskSelectors;
-  return { maskAllText, maskSelector: selectors.join(','), maskAttributes: new Set(config.maskAttributes) };
+  const selectors = new Set(maskAllText ? [...DEFAULT_MASK_SELECTORS, ...maskSelectors] : maskSelectors);
+  if (maskDropdowns) DROPDOWN_SELECTORS.forEach(selector => selectors.add(selector));
+  return {
+    maskAllText,
+    maskSelector: [...selectors].join(','),
+    maskAttributes: new Set(config.maskAttributes),
+    maskDropdowns,
+  };
 }
 
 /** How the recorder would capture one element, for showing a config's effect on a live page. */

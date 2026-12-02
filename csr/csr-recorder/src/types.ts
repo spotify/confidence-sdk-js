@@ -42,6 +42,12 @@ export interface RecordingConfig {
    */
   maskAttributes?: string[];
   /**
+   * Mask the option text and `label` / `value` attributes of every `<select>` and
+   * `<datalist>`. Defaults to `false`; the selected value of a `<select>`
+   * already follows `maskInputs`.
+   */
+  maskDropdowns?: boolean;
+  /**
    * CSS selectors for elements whose subtree should be blocked entirely.
    * Joined with `,` and passed to rrweb as `blockSelector`. Matching elements
    * are replaced with a same-sized placeholder; their contents are never

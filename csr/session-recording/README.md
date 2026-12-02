@@ -32,7 +32,8 @@ const recorder = initSessionRecorder({
   masking: {
     level: 'inputs', // 'none' | 'inputs' (default) | 'text'
     selectors: ['.pii', '[data-sensitive]'],
-    attributes: ['data-user-email'],
+    attributes: ['data-user-email'], // masked on every element
+    dropdowns: true, // mask <select> and <datalist> options (default false)
   },
   blocking: {
     selectors: ['video', '.third-party-widget'],
@@ -83,11 +84,25 @@ When an element is inside both a mask (`masking.selectors` or `data-csr-mask`) a
 </section>
 ```
 
-The `text` level also masks `value` on `<option>` elements and on submit and button inputs. `data-csr-unmask` applies inside a component's shadow DOM. Add it in the markup a component first renders: text recorded before the attribute was added stays masked in the replay.
+`masking.selectors` replace the default `[data-csr-mask]`; include it in the list to keep it. Wherever text is masked, `value` on buttons, options and submit, reset and button inputs is masked too, and so is `label` on options and option groups.
+
+The selected value of a `<select>` follows input masking, but its option labels and values are recorded. Set `masking.dropdowns: true` to mask them at any level, since they often hold the same data a user picks. `data-csr-unmask` applies inside a component's shadow DOM. Add it in the markup a component first renders: text recorded before the attribute was added stays masked in the replay.
 
 ### Masking attributes
 
 Wherever text is masked, the values of `title`, `placeholder`, `aria-label` and `alt` on the same elements are masked too. Other attributes, such as `href` or your own `data-*` attributes, are recorded as-is. To mask more, list them in `masking.attributes`. Listed attributes are masked on every element, whether or not its text is masked, except under a nearer `data-csr-unmask`.
+
+This config masks form inputs and dropdown options, the text and `aria-label`, `alt`, `placeholder`, `title` and `value` attributes inside three PII selectors, and records all other text:
+
+```typescript
+masking: {
+  level: 'inputs',
+  selectors: ['[data-csr-mask]', '[data-pii]', '[aria-label^="Account menu for"]', '[class*="AddressCard_root"]'],
+  dropdowns: true,
+},
+```
+
+Prefer a stable attribute such as `data-pii` over class or `aria-label` selectors: a renamed CSS module or a translated label silently stops matching.
 
 ### Migrating from flat options
 

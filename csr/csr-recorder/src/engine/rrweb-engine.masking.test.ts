@@ -204,3 +204,107 @@ describe('maskAttributes', () => {
     expect(wire).toContain('/orders');
   });
 });
+
+describe('maskDropdowns', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  const dropdown =
+    '<select><option value="saved-address-id">12 Jane Street</option></select>' +
+    '<datalist id="cities"><option value="Stockholm">Stockholm</option></datalist>';
+
+  it('records dropdowns as they are by default', async () => {
+    const wire = await recordedText({}, dropdown);
+    expect(wire).toContain('12 Jane Street');
+    expect(wire).toContain('saved-address-id');
+  });
+
+  it('masks option labels and values when set', async () => {
+    const wire = await recordedText({ maskDropdowns: true }, dropdown);
+    expect(wire).not.toContain('12 Jane Street');
+    expect(wire).not.toContain('saved-address-id');
+    expect(wire).not.toContain('Stockholm');
+  });
+
+  it('masks options added after the initial snapshot', async () => {
+    const wire = await recordedText({ maskDropdowns: true }, '<select id="s"></select>', () => {
+      const option = document.createElement('option');
+      option.value = 'late-value';
+      option.textContent = 'Late label';
+      document.getElementById('s')!.appendChild(option);
+    });
+    expect(wire).not.toContain('late-value');
+    expect(wire).not.toContain('Late label');
+  });
+
+  it('masks option and group labels when set', async () => {
+    const wire = await recordedText(
+      { maskDropdowns: true },
+      '<select><optgroup label="group-secret"><option label="label-secret" value="v"></option></optgroup></select>',
+    );
+    expect(wire).not.toContain('group-secret');
+    expect(wire).not.toContain('label-secret');
+  });
+});
+
+describe('button values', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('are masked only where text is masked', async () => {
+    const wire = await recordedText(
+      { maskSelectors: ['[data-pii]'] },
+      '<div data-pii><button value="pii-button"></button><input type="submit" value="pii-submit"></div>' +
+        '<button value="public-button"></button><input type="submit" value="public-submit">',
+    );
+    expect(wire).not.toContain('pii-button');
+    expect(wire).not.toContain('pii-submit');
+    expect(wire).toContain('public-button');
+    expect(wire).toContain('public-submit');
+  });
+});
+
+describe('combined selector and attribute masking', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('masks every listed PII location and keeps public text', async () => {
+    const wire = await recordedText(
+      {
+        maskSelectors: ['[data-pii]', '[aria-label^="Account menu for"]', '[class*="AddressCard_root"]'],
+        maskDropdowns: true,
+      },
+      '<h1>Order summary</h1>' +
+        '<input value="typed-email@example.com"><textarea>typed-note</textarea>' +
+        '<button aria-label="Account menu for avatar-user" title="avatar-title"><img alt="avatar-alt"></button>' +
+        '<section class="AddressCard_root__x1y2"><p>Saved address line</p></section>' +
+        '<span data-pii title="pii-title" data-x="1"><img alt="pii-alt"><input placeholder="pii-placeholder">' +
+        '<button value="pii-button-value">Pay</button></span>' +
+        '<select><option value="option-value">Option label</option></select>' +
+        '<button value="public-value" title="Public tooltip">Continue</button>',
+    );
+    for (const secret of [
+      'typed-email@example.com',
+      'typed-note',
+      'avatar-user',
+      'avatar-title',
+      'avatar-alt',
+      'Saved address line',
+      'pii-title',
+      'pii-alt',
+      'pii-placeholder',
+      'pii-button-value',
+      'option-value',
+      'Option label',
+    ]) {
+      expect(wire).not.toContain(secret);
+    }
+    expect(wire).toContain('Order summary');
+    expect(wire).toContain('Continue');
+    expect(wire).toContain('public-value');
+    expect(wire).toContain('Public tooltip');
+  });
+});

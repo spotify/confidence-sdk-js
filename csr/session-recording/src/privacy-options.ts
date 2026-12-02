@@ -18,6 +18,8 @@ export interface MaskingOptions {
    * `title`, `placeholder`, `aria-label` and `alt` are always masked wherever text is.
    */
   attributes?: string[];
+  /** Mask the option labels and values of every `<select>` and `<datalist>`. Defaults to `false`. */
+  dropdowns?: boolean;
 }
 
 export interface BlockingOptions {
@@ -45,7 +47,10 @@ const LEVELS: readonly MaskingLevel[] = ['none', 'inputs', 'text'];
 export function resolvePrivacyOptions(
   options: PrivacyOptions,
   debugLogger?: (message: string) => void,
-): Pick<RecordingConfig, 'maskSelectors' | 'maskAttributes' | 'maskAllText' | 'maskInputs' | 'blockSelectors'> {
+): Pick<
+  RecordingConfig,
+  'maskSelectors' | 'maskAttributes' | 'maskDropdowns' | 'maskAllText' | 'maskInputs' | 'blockSelectors'
+> {
   const { masking = {}, blocking = {} } = options;
   const deprecated = (['maskSelectors', 'blockSelectors', 'maskInputs'] as const).filter(
     name => options[name] !== undefined,
@@ -67,6 +72,7 @@ export function resolvePrivacyOptions(
   return {
     maskSelectors: masking.selectors ?? options.maskSelectors,
     maskAttributes: masking.attributes,
+    maskDropdowns: masking.dropdowns,
     maskAllText: level === 'text',
     maskInputs: level !== 'none',
     blockSelectors: blocking.selectors ?? options.blockSelectors,

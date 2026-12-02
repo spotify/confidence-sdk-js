@@ -117,6 +117,11 @@ describe('RrwebEngine', () => {
     expect(recordSpy.mock.calls[0][0].maskTextSelector).toBe('[data-csr-mask]');
   });
 
+  it('adds dropdown selectors when maskDropdowns is set', () => {
+    new RrwebEngine().start({ maskSelectors: ['.private'], maskDropdowns: true }, () => {});
+    expect(recordSpy.mock.calls[0][0].maskTextSelector).toBe('.private,select,datalist');
+  });
+
   it('masks every text node and delegates to maskTextFn when maskAllText is set', () => {
     new RrwebEngine().start({ maskAllText: true, maskSelectors: ['.private'] }, () => {});
     expect(recordSpy.mock.calls[0][0].maskTextSelector).toBe('*');
