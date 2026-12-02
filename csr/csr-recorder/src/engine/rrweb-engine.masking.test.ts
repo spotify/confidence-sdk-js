@@ -205,7 +205,7 @@ describe('maskAttributes', () => {
   });
 });
 
-describe('dropdowns under input masking', () => {
+describe('maskDropdowns', () => {
   afterEach(() => {
     document.body.innerHTML = '';
   });
@@ -214,15 +214,21 @@ describe('dropdowns under input masking', () => {
     '<select><option value="saved-address-id">12 Jane Street</option></select>' +
     '<datalist id="cities"><option value="Stockholm">Stockholm</option></datalist>';
 
-  it('masks option labels and values by default', async () => {
+  it('records dropdowns as they are by default', async () => {
     const wire = await recordedText({}, dropdown);
+    expect(wire).toContain('12 Jane Street');
+    expect(wire).toContain('saved-address-id');
+  });
+
+  it('masks option labels and values when set', async () => {
+    const wire = await recordedText({ maskDropdowns: true }, dropdown);
     expect(wire).not.toContain('12 Jane Street');
     expect(wire).not.toContain('saved-address-id');
     expect(wire).not.toContain('Stockholm');
   });
 
   it('masks options added after the initial snapshot', async () => {
-    const wire = await recordedText({}, '<select id="s"></select>', () => {
+    const wire = await recordedText({ maskDropdowns: true }, '<select id="s"></select>', () => {
       const option = document.createElement('option');
       option.value = 'late-value';
       option.textContent = 'Late label';
@@ -230,12 +236,6 @@ describe('dropdowns under input masking', () => {
     });
     expect(wire).not.toContain('late-value');
     expect(wire).not.toContain('Late label');
-  });
-
-  it('records dropdowns as they are when input masking is off', async () => {
-    const wire = await recordedText({ maskInputs: false }, dropdown);
-    expect(wire).toContain('12 Jane Street');
-    expect(wire).toContain('saved-address-id');
   });
 });
 
@@ -257,22 +257,6 @@ describe('maskTextAttributes', () => {
   });
 });
 
-describe('custom maskSelectors', () => {
-  afterEach(() => {
-    document.body.innerHTML = '';
-  });
-
-  it('keep data-csr-mask without maskAllText', async () => {
-    const wire = await recordedText(
-      { maskSelectors: ['[data-pii]'] },
-      '<p data-csr-mask>tagged-secret</p><p data-pii>pii-secret</p><p>public-copy</p>',
-    );
-    expect(wire).not.toContain('tagged-secret');
-    expect(wire).not.toContain('pii-secret');
-    expect(wire).toContain('public-copy');
-  });
-});
-
 describe('combined selector and attribute masking', () => {
   afterEach(() => {
     document.body.innerHTML = '';
@@ -283,6 +267,7 @@ describe('combined selector and attribute masking', () => {
       {
         maskSelectors: ['[data-pii]', '[aria-label^="Account menu for"]', '[class*="AddressCard_root"]'],
         maskTextAttributes: ['value'],
+        maskDropdowns: true,
       },
       '<h1>Order summary</h1>' +
         '<input value="typed-email@example.com"><textarea>typed-note</textarea>' +

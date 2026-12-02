@@ -14,9 +14,10 @@ describe('resolvePrivacyOptions', () => {
     expect(resolvePrivacyOptions({ masking: { level } })).toMatchObject(expected);
   });
 
-  it('passes text-scoped attributes through to the recorder', () => {
-    expect(resolvePrivacyOptions({ masking: { textAttributes: ['value'] } })).toMatchObject({
+  it('passes text-scoped attributes and dropdown masking through to the recorder', () => {
+    expect(resolvePrivacyOptions({ masking: { textAttributes: ['value'], dropdowns: true } })).toMatchObject({
       maskTextAttributes: ['value'],
+      maskDropdowns: true,
     });
   });
 

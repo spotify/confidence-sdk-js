@@ -31,9 +31,10 @@ const recorder = initSessionRecorder({
   clientSecret: '<your-client-secret>',
   masking: {
     level: 'inputs', // 'none' | 'inputs' (default) | 'text'
-    selectors: ['.pii', '[data-sensitive]'], // added to [data-csr-mask]
+    selectors: ['.pii', '[data-sensitive]'],
     attributes: ['data-user-email'], // masked on every element
     textAttributes: ['value'], // masked only where text is masked
+    dropdowns: true, // mask <select> and <datalist> options (default false)
   },
   blocking: {
     selectors: ['video', '.third-party-widget'],
@@ -45,11 +46,11 @@ const recorder = initSessionRecorder({
 
 Each level includes the one below it:
 
-| `masking.level`    | Typed and pre-filled input values  | Page text and text-bearing attributes            |
-| ------------------ | ---------------------------------- | ------------------------------------------------ |
-| `none`             | Recorded                           | Recorded, except where `masking.selectors` match |
-| `inputs` (default) | Masked, including dropdown options | Recorded, except where `masking.selectors` match |
-| `text`             | Masked                             | Masked, except inside `data-csr-unmask`          |
+| `masking.level`    | Typed and pre-filled input values | Page text and text-bearing attributes            |
+| ------------------ | --------------------------------- | ------------------------------------------------ |
+| `none`             | Recorded                          | Recorded, except where `masking.selectors` match |
+| `inputs` (default) | Masked                            | Recorded, except where `masking.selectors` match |
+| `text`             | Masked                            | Masked, except inside `data-csr-unmask`          |
 
 **Masking** replaces text with `*` of the same length, so layout is preserved but the text never leaves the page. `<input type="password">` is always masked. An unknown level masks everything and logs a `SECURITY` warning through `debugLogger`.
 
@@ -84,7 +85,9 @@ When an element is inside both a mask (`masking.selectors` or `data-csr-mask`) a
 </section>
 ```
 
-`masking.selectors` add to `[data-csr-mask]`; they never replace it. At the `inputs` and `text` levels, the labels and values of `<select>` and `<datalist>` options are masked, because they hold the same data a user picks. Wherever text is masked, `value` on `<option>` elements and on submit and button inputs is masked too. `data-csr-unmask` applies inside a component's shadow DOM. Add it in the markup a component first renders: text recorded before the attribute was added stays masked in the replay.
+`masking.selectors` replace the default `[data-csr-mask]`; include it in the list to keep it. The `text` level also masks `value` on `<option>` elements and on submit and button inputs.
+
+The selected value of a `<select>` follows input masking, but its option labels and values are recorded. Set `masking.dropdowns: true` to mask them at any level, since they often hold the same data a user picks. `data-csr-unmask` applies inside a component's shadow DOM. Add it in the markup a component first renders: text recorded before the attribute was added stays masked in the replay.
 
 ### Masking attributes
 
@@ -93,13 +96,14 @@ Wherever text is masked, the values of `title`, `placeholder`, `aria-label` and 
 - `masking.textAttributes`: masked only where text is masked, so they stay readable elsewhere. For example, `textAttributes: ['value']` masks `value` inside `[data-pii]` but keeps it on public buttons.
 - `masking.attributes`: masked on every element, whether or not its text is masked, except under a nearer `data-csr-unmask`.
 
-This config masks form inputs and dropdowns, the text and `aria-label`, `alt`, `placeholder`, `title` and `value` attributes inside three PII selectors, and records all other text:
+This config masks form inputs and dropdown options, the text and `aria-label`, `alt`, `placeholder`, `title` and `value` attributes inside three PII selectors, and records all other text:
 
 ```typescript
 masking: {
   level: 'inputs',
-  selectors: ['[data-pii]', '[aria-label^="Account menu for"]', '[class*="AddressCard_root"]'],
+  selectors: ['[data-csr-mask]', '[data-pii]', '[aria-label^="Account menu for"]', '[class*="AddressCard_root"]'],
   textAttributes: ['value'],
+  dropdowns: true,
 },
 ```
 

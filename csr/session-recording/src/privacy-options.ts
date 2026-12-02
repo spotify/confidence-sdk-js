@@ -3,8 +3,7 @@ import type { RecordingConfig } from '@spotify-confidence/csr-recorder';
 /**
  * How much the recorder masks before anything leaves the page. Each level includes the one below:
  * - `none`: record inputs, text and attributes as they are.
- * - `inputs` (default): mask what users type into inputs, textareas and contenteditable, and the
- *   options of every `<select>` and `<datalist>`.
+ * - `inputs` (default): mask what users type into inputs, textareas and contenteditable.
  * - `text`: also mask all page text and text-bearing attributes, except inside `data-csr-unmask`.
  */
 export type MaskingLevel = 'none' | 'inputs' | 'text';
@@ -12,7 +11,7 @@ export type MaskingLevel = 'none' | 'inputs' | 'text';
 export interface MaskingOptions {
   /** Defaults to `inputs`. */
   level?: MaskingLevel;
-  /** CSS selectors whose text is masked, in addition to `[data-csr-mask]`, which always applies. */
+  /** CSS selectors whose text is masked. Defaults to `['[data-csr-mask]']`. */
   selectors?: string[];
   /**
    * Attributes to mask on every element, except under a nearer `data-csr-unmask`.
@@ -24,6 +23,8 @@ export interface MaskingOptions {
    * and `alt`. Elements whose text is recorded keep them, unlike `attributes`.
    */
   textAttributes?: string[];
+  /** Mask the option labels and values of every `<select>` and `<datalist>`. Defaults to `false`. */
+  dropdowns?: boolean;
 }
 
 export interface BlockingOptions {
@@ -53,7 +54,13 @@ export function resolvePrivacyOptions(
   debugLogger?: (message: string) => void,
 ): Pick<
   RecordingConfig,
-  'maskSelectors' | 'maskAttributes' | 'maskTextAttributes' | 'maskAllText' | 'maskInputs' | 'blockSelectors'
+  | 'maskSelectors'
+  | 'maskAttributes'
+  | 'maskTextAttributes'
+  | 'maskDropdowns'
+  | 'maskAllText'
+  | 'maskInputs'
+  | 'blockSelectors'
 > {
   const { masking = {}, blocking = {} } = options;
   const deprecated = (['maskSelectors', 'blockSelectors', 'maskInputs'] as const).filter(
@@ -77,6 +84,7 @@ export function resolvePrivacyOptions(
     maskSelectors: masking.selectors ?? options.maskSelectors,
     maskAttributes: masking.attributes,
     maskTextAttributes: masking.textAttributes,
+    maskDropdowns: masking.dropdowns,
     maskAllText: level === 'text',
     maskInputs: level !== 'none',
     blockSelectors: blocking.selectors ?? options.blockSelectors,

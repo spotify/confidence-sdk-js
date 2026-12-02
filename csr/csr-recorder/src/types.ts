@@ -23,8 +23,8 @@ export interface NetworkCaptureOptions {
 
 export interface RecordingConfig {
   /**
-   * CSS selectors for text content that should be masked, in addition to
-   * `[data-csr-mask]`, which always applies. Text inside matching elements is
+   * CSS selectors for text content that should be masked. Joined with `,` and
+   * passed to rrweb as `maskTextSelector`. Text inside matching elements is
    * replaced with `*` of the same length on the wire.
    */
   maskSelectors?: string[];
@@ -48,6 +48,12 @@ export interface RecordingConfig {
    */
   maskTextAttributes?: string[];
   /**
+   * Mask the option labels and `value` attributes of every `<select>` and
+   * `<datalist>`. Defaults to `false`; the selected value of a `<select>`
+   * already follows `maskInputs`.
+   */
+  maskDropdowns?: boolean;
+  /**
    * CSS selectors for elements whose subtree should be blocked entirely.
    * Joined with `,` and passed to rrweb as `blockSelector`. Matching elements
    * are replaced with a same-sized placeholder; their contents are never
@@ -56,8 +62,7 @@ export interface RecordingConfig {
    */
   blockSelectors?: string[];
   /**
-   * Mask the values of every `<input>` / `<textarea>` / `contenteditable`,
-   * and the option labels and values of every `<select>` and `<datalist>`.
+   * Mask the values of every `<input>` / `<textarea>` / `contenteditable`.
    * Defaults to `true` — typed PII (emails, names, search queries) doesn't
    * leave the page. Pass `false` to record raw input values; `<input
    * type="password">` is masked by rrweb regardless.

@@ -79,7 +79,13 @@ describe('startPrivacyReviewRecording', () => {
       findings: [],
       suggestion: { masking: { selectors: [], attributes: [] } },
       config: {
-        masking: { level: 'inputs', selectors: ['[data-csr-mask]'], attributes: [], textAttributes: [] },
+        masking: {
+          level: 'inputs',
+          selectors: ['[data-csr-mask]'],
+          attributes: [],
+          textAttributes: [],
+          dropdowns: false,
+        },
         blocking: { selectors: ['[data-csr-block]', 'video'] },
         capture: { consoleLogs: { enabled: false }, networkRequests: { enabled: false }, routeChanges: true },
       },
@@ -238,7 +244,13 @@ describe('startPrivacyReviewRecording', () => {
     );
     expect(data.context).toEqual({ userAgent: { browser: 'chrome' }, team: 'checkout' });
     expect(data.config).toEqual({
-      masking: { level: 'text', selectors: ['[data-csr-mask]'], attributes: ['href'], textAttributes: [] },
+      masking: {
+        level: 'text',
+        selectors: ['[data-csr-mask]'],
+        attributes: ['href'],
+        textAttributes: [],
+        dropdowns: false,
+      },
       blocking: { selectors: ['.widget'] },
       capture: {
         consoleLogs: { enabled: false },
