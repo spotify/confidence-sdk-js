@@ -7,6 +7,8 @@ export {
   type CaptureSanitizer,
   type ConsoleCaptureOptions,
   type NetworkCaptureOptions,
+  type UrlAttribute,
+  type UrlMasking,
   RecorderState,
   DEFAULT_MASK_SELECTORS,
   DEFAULT_BLOCK_SELECTORS,

@@ -27,6 +27,7 @@ describe('findPotentialPii', () => {
         '<p id="greeting">Mail jane.doe@example.com</p>' +
           '<span class="phone">+44 20 7946 0958</span>' +
           '<a href="/reset?token=abc123secret" title="Card 4111 1111 1111 1111">x</a>',
+        { maskUrls: 'keep' },
       ),
     );
     expect(findings).toEqual(
@@ -38,6 +39,11 @@ describe('findPotentialPii', () => {
       ]),
     );
     expect(JSON.stringify(findings)).not.toContain('jane.doe@example.com');
+  });
+
+  it('finds no token in a link query, which is stripped by default', async () => {
+    const findings = findPotentialPii(await recorded('<a href="/reset?token=abc123secret">x</a>'));
+    expect(findings).toEqual([]);
   });
 
   it('ignores masked values and numbers that are not personal data', async () => {
