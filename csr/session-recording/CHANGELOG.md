@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.18.26](https://github.com/spotify/confidence-sdk-js/compare/session-recording-v0.18.25...session-recording-v0.18.26) (2026-12-03)
+
+
+### 🐛 Bug Fixes
+
+* **session-recording:** skip SVG geometry in reviews and fix finding jumps ([#503](https://github.com/spotify/confidence-sdk-js/issues/503)) ([86cd0e8](https://github.com/spotify/confidence-sdk-js/commit/86cd0e8cd925deb6701ff97e31784de3afa293ab))
+
+
+### ✨ New Features
+
+* **csr-common:** share privacy detection between the review tool and recording analysis ([#511](https://github.com/spotify/confidence-sdk-js/issues/511)) ([fa62bef](https://github.com/spotify/confidence-sdk-js/commit/fa62bef695a6f9309e9b5c509fa8b609a1efc3ef))
+* **session-recording:** preview masking on the live page in privacy reviews ([#505](https://github.com/spotify/confidence-sdk-js/issues/505)) ([f217f1d](https://github.com/spotify/confidence-sdk-js/commit/f217f1d28879daa5ba16145c989182f964d1a08f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @spotify-confidence/csr-common bumped to 0.18.19
+    * @spotify-confidence/csr-recorder bumped to 0.17.30
+
 ## [0.18.25](https://github.com/spotify/confidence-sdk-js/compare/session-recording-v0.18.24...session-recording-v0.18.25) (2026-12-02)
 
 
