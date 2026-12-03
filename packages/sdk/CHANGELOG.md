@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.27](https://github.com/spotify/confidence-sdk-js/compare/sdk-v0.3.26...sdk-v0.3.27) (2026-12-03)
+
+
+### 🐛 Bug Fixes
+
+* **sdk:** keep telemetry uploads within the buffer limit ([#502](https://github.com/spotify/confidence-sdk-js/issues/502)) ([ed6071a](https://github.com/spotify/confidence-sdk-js/commit/ed6071aff9e110b7dfe0a972fc133392de1db0c5))
+
 ## [0.3.26](https://github.com/spotify/confidence-sdk-js/compare/sdk-v0.3.25...sdk-v0.3.26) (2026-11-05)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.19](https://github.com/spotify/confidence-sdk-js/compare/csr-common-v0.18.18...csr-common-v0.18.19) (2026-12-03)
+
+
+### ✨ New Features
+
+* **csr-common:** share privacy detection between the review tool and recording analysis ([#511](https://github.com/spotify/confidence-sdk-js/issues/511)) ([fa62bef](https://github.com/spotify/confidence-sdk-js/commit/fa62bef695a6f9309e9b5c509fa8b609a1efc3ef))
+
 ## [0.18.18](https://github.com/spotify/confidence-sdk-js/compare/csr-common-v0.18.17...csr-common-v0.18.18) (2026-11-30)
 
 

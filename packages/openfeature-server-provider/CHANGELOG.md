@@ -126,6 +126,17 @@
   * devDependencies
     * @spotify-confidence/sdk bumped to 0.3.19
 
+## [0.3.27](https://github.com/spotify/confidence-sdk-js/compare/openfeature-server-provider-v0.3.26...openfeature-server-provider-v0.3.27) (2026-12-03)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @spotify-confidence/sdk bumped to 0.3.27
+  * peerDependencies
+    * @spotify-confidence/sdk bumped from >=0.1.4 <0.4.0 to >=0.3.27
+
 ## [0.3.26](https://github.com/spotify/confidence-sdk-js/compare/openfeature-server-provider-v0.3.25...openfeature-server-provider-v0.3.26) (2026-11-05)
 
 
