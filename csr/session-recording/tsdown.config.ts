@@ -15,6 +15,7 @@ export default defineConfig({
     alwaysBundle: [
       '@spotify-confidence/csr-common',
       '@spotify-confidence/csr-common/uploader',
+      '@spotify-confidence/csr-common/privacy',
       '@spotify-confidence/csr-recorder',
     ],
   },

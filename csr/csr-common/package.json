@@ -18,6 +18,10 @@
     "./uploader": {
       "types": "./src/uploader/index.ts",
       "default": "./src/uploader/index.ts"
+    },
+    "./privacy": {
+      "types": "./src/privacy/index.ts",
+      "default": "./src/privacy/index.ts"
     }
   },
   "files": [
@@ -46,6 +50,11 @@
         "types": "./dist/uploader/index.d.ts",
         "import": "./dist/uploader/index.js",
         "require": "./dist/uploader/index.cjs"
+      },
+      "./privacy": {
+        "types": "./dist/privacy/index.d.ts",
+        "import": "./dist/privacy/index.js",
+        "require": "./dist/privacy/index.cjs"
       }
     }
   },
