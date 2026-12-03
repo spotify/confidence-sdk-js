@@ -26,7 +26,8 @@ export namespace FlagEvaluation {
       | 'NO_SEGMENT_MATCH'
       | 'NO_TREATMENT_MATCH'
       | 'FLAG_ARCHIVED'
-      | 'TARGETING_KEY_ERROR';
+      | 'TARGETING_KEY_ERROR'
+      | 'MATERIALIZATION_NOT_SUPPORTED';
     /** Flag value */
     readonly value: T;
   }
