@@ -24,9 +24,9 @@ describe('findPotentialPii', () => {
   it('finds personal data in text and attributes, with a selector for each', async () => {
     const findings = findPotentialPii(
       await recorded(
-        '<p id="greeting">Mail jane.doe@example.com</p>' +
+        '<p id="greeting">Mail jane.doe@gmail.com</p>' +
           '<span class="phone">+44 20 7946 0958</span>' +
-          '<a href="/reset?token=abc123secret" title="Card 4111 1111 1111 1111">x</a>',
+          '<a href="/reset?token=8f14e45fceea167a5a36dedd4bea2543" title="Card 4111 1111 1111 1111">x</a>',
       ),
     );
     expect(findings).toEqual(
@@ -37,12 +37,12 @@ describe('findPotentialPii', () => {
         expect.objectContaining({ kind: 'card', location: 'attribute', attribute: 'title' }),
       ]),
     );
-    expect(JSON.stringify(findings)).not.toContain('jane.doe@example.com');
+    expect(JSON.stringify(findings)).not.toContain('jane.doe@gmail.com');
   });
 
   it('ignores masked values and numbers that are not personal data', async () => {
     const findings = findPotentialPii(
-      await recorded('<p data-csr-mask>jane@example.com</p><p>Order 1234567890123 · 2026-11-20 · 3 items · €12.50</p>'),
+      await recorded('<p data-csr-mask>jane@gmail.com</p><p>Order 1234567890123 · 2026-11-20 · 3 items · €12.50</p>'),
     );
     expect(findings).toEqual([]);
   });
@@ -63,9 +63,9 @@ describe('findPotentialPii', () => {
 
   it('finds values added after the first snapshot and typed into inputs', async () => {
     const events = await recorded('<div id="root"></div><input id="email">', { maskInputs: false }, () => {
-      document.getElementById('root')!.innerHTML = '<b>later@example.com</b>';
+      document.getElementById('root')!.innerHTML = '<b>later@gmail.com</b>';
       const input = document.getElementById('email') as HTMLInputElement;
-      input.value = 'typed@example.com';
+      input.value = 'typed@gmail.com';
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
     const findings = findPotentialPii(events);
@@ -81,7 +81,7 @@ describe('findPotentialPii', () => {
     const tag = {
       type: 6,
       timestamp: 9,
-      data: { plugin: 'csr:tag', payload: { key: 'customer', value: 'jane@example.com' } },
+      data: { plugin: 'csr:tag', payload: { key: 'customer', value: 'jane@gmail.com' } },
     };
     expect(findPotentialPii([tag as RecordingEvent])).toEqual([
       expect.objectContaining({ kind: 'email', location: 'tag', selector: 'customer', timestamp: 9 }),
@@ -97,7 +97,7 @@ describe('findPotentialPii', () => {
     try {
       const events = await recorded('<p>ok</p>', { captureConsoleLogs: true }, () =>
         // eslint-disable-next-line no-console -- the console message is what this test records
-        console.log('signed in as jane@example.com'),
+        console.log('signed in as jane@gmail.com'),
       );
       expect(findPotentialPii(events)).toEqual([
         expect.objectContaining({ kind: 'email', location: 'console', selector: 'console.log' }),
@@ -112,25 +112,42 @@ describe('findPotentialPii', () => {
     const findings = findPotentialPii([
       plugin({
         plugin: 'csr:networkRequest',
-        payload: { initiator: 'fetch', method: 'GET', url: '/api?email=jane@example.com', status: 200, durationMs: 1 },
+        payload: { initiator: 'fetch', method: 'GET', url: '/api?email=jane@gmail.com', status: 200, durationMs: 1 },
       }),
       plugin({
         plugin: 'csr:routeChange',
-        payload: { from: '/', to: '/users/jane@example.com', trigger: 'pushState' },
+        payload: { from: '/', to: '/users/jane@gmail.com', trigger: 'pushState' },
       }),
     ]);
     expect(findings).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ kind: 'email', location: 'network', selector: 'fetch GET' }),
-        expect.objectContaining({ kind: 'token', location: 'network' }),
         expect.objectContaining({ kind: 'email', location: 'route', selector: 'route' }),
       ]),
     );
     expect(suggestMaskingConfig(findings)).toEqual({ masking: { selectors: [], attributes: [] } });
   });
 
+  it('finds personal data in the page URL', () => {
+    const meta = {
+      type: 4,
+      timestamp: 1,
+      data: { href: 'https://shop.test/reset?token=8f14e45fceea167a5a36dedd4bea2543' },
+    };
+    expect(findPotentialPii([meta as RecordingEvent])).toEqual([
+      expect.objectContaining({ kind: 'token', location: 'url', selector: 'page' }),
+    ]);
+  });
+
+  it('ignores placeholder addresses and reports contact links at low confidence', async () => {
+    const findings = findPotentialPii(
+      await recorded('<p>you@example.com</p><a href="mailto:jane@gmail.com">jane@gmail.com</a>'),
+    );
+    expect(findings).toEqual([expect.objectContaining({ kind: 'email', location: 'text', confidence: 'low' })]);
+  });
+
   it('reports a repeated value once', async () => {
-    const events = await recorded('<p id="a">jane@example.com</p>');
+    const events = await recorded('<p id="a">jane@gmail.com</p>');
     expect(findPotentialPii([...events, ...events])).toHaveLength(1);
   });
 });
@@ -138,11 +155,11 @@ describe('findPotentialPii', () => {
 describe('suggestMaskingConfig', () => {
   it('suggests specific selectors, attributes and input masking, but never a bare tag', async () => {
     const events = await recorded(
-      '<p id="greeting">jane@example.com</p><p>bare@example.com</p><img alt="jane@example.com"><input id="i">',
+      '<p id="greeting">jane@gmail.com</p><p>bare@gmail.com</p><img alt="jane@gmail.com"><input id="i">',
       { maskInputs: false },
       () => {
         const input = document.getElementById('i') as HTMLInputElement;
-        input.value = 'typed@example.com';
+        input.value = 'typed@gmail.com';
         input.dispatchEvent(new Event('input', { bubbles: true }));
       },
     );

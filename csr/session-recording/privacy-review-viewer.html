@@ -345,6 +345,7 @@
         phone: 'Phone number',
         card: 'Card number',
         iban: 'IBAN',
+        nationalId: 'National identity number',
         token: 'Token or credential',
       };
 
@@ -354,6 +355,7 @@
         if (finding.location === 'console') return `${label} in a console message from `;
         if (finding.location === 'network') return `${label} in the URL of a request from `;
         if (finding.location === 'route') return `${label} in the page path, recorded as a `;
+        if (finding.location === 'url') return `${label} in the URL of the `;
         const where =
           finding.location === 'attribute'
             ? `the ${finding.attribute} attribute of `
@@ -372,6 +374,7 @@
         if (finding.location === 'network')
           return 'set captureNetworkRequests.sanitize to true or to a function that removes it';
         if (finding.location === 'route') return 'use parameterizeRoute to replace it with a placeholder';
+        if (finding.location === 'url') return 'keep it out of the page URL';
         return /[#.]/.test(finding.selector)
           ? `add "${finding.selector}" to masking.selectors`
           : 'add data-csr-mask to this element';
