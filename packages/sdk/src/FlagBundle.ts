@@ -42,6 +42,7 @@ export namespace FlagBundle {
     | 'NO_SEGMENT_MATCH'
     | 'TARGETING_KEY_ERROR'
     | 'NO_TREATMENT_MATCH'
+    | 'MATERIALIZATION_NOT_SUPPORTED'
     | 'UNSPECIFIED';
 
   /** Primitive flag value */
@@ -77,7 +78,10 @@ export namespace FlagBundle {
    * throws: errors surface as the default value with an `ERROR` reason.
    *
    * @param bundle - a bundle from `ConfidenceClient.resolve`
-   * @param flagKey - `'my-flag'` or a dot path into the value, `'my-flag.some.field'`
+   * @param flagKey - the flag name, optionally followed by a dot path into the
+   * value: `'my-flag'` reads the whole value, `'my-flag.some.field'` reads
+   * `some.field` from it. The key is split at the first dot, so flag names must
+   * be dot-free — everything after it is treated as a property path.
    * @param defaultValue - returned whenever the flag cannot be evaluated
    * @param logger - optional logger for evaluation failures
    */

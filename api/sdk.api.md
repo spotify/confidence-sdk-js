@@ -215,7 +215,7 @@ export namespace FlagBundle {
     export type ErrorCode = 'FLAG_NOT_FOUND' | 'TYPE_MISMATCH' | 'TIMEOUT' | 'GENERAL';
     export function evaluate<T extends Value>(bundle: FlagBundle, flagKey: string, defaultValue: T, logger?: Logger): Details<T>;
     export type Primitive = null | boolean | string | number;
-    export type Reason = 'ERROR' | 'FLAG_ARCHIVED' | 'MATCH' | 'NO_SEGMENT_MATCH' | 'TARGETING_KEY_ERROR' | 'NO_TREATMENT_MATCH' | 'UNSPECIFIED';
+    export type Reason = 'ERROR' | 'FLAG_ARCHIVED' | 'MATCH' | 'NO_SEGMENT_MATCH' | 'TARGETING_KEY_ERROR' | 'NO_TREATMENT_MATCH' | 'MATERIALIZATION_NOT_SUPPORTED' | 'UNSPECIFIED';
     export type Struct = {
         [key: string]: Value;
     };
@@ -241,7 +241,7 @@ export namespace FlagEvaluation {
     export type Resolved<T> = Matched<T> | Unmatched<T> | Failed<T>;
     export type Stale<T> = Resolved<T> & PromiseLike<Resolved<T>>;
     export interface Unmatched<T> {
-        readonly reason: 'UNSPECIFIED' | 'NO_SEGMENT_MATCH' | 'NO_TREATMENT_MATCH' | 'FLAG_ARCHIVED' | 'TARGETING_KEY_ERROR';
+        readonly reason: 'UNSPECIFIED' | 'NO_SEGMENT_MATCH' | 'NO_TREATMENT_MATCH' | 'FLAG_ARCHIVED' | 'TARGETING_KEY_ERROR' | 'MATERIALIZATION_NOT_SUPPORTED';
         readonly value: T;
     }
 }
