@@ -105,7 +105,7 @@ function decodeUrl(value: string): string {
   return value.replace(/(?:%[0-9a-f]{2})+/gi, run => {
     try {
       return decodeURIComponent(run);
-    } catch {
+    } catch (_error) {
       return run;
     }
   });
@@ -114,7 +114,7 @@ function decodeUrl(value: string): string {
 function hostnameOf(href: string): string | undefined {
   try {
     return new URL(href).hostname;
-  } catch {
+  } catch (_error) {
     return undefined;
   }
 }
@@ -138,7 +138,7 @@ export class PrivacyScanner {
     // A malformed event must never break a scan.
     try {
       this.processEvent(event);
-    } catch {
+    } catch (_error) {
       // Skip the rest of a malformed event.
     }
   }
@@ -293,7 +293,7 @@ export class PrivacyNodeMirror implements PrivacyNodeLookup {
   processEvent(event: RecordingEvent): void {
     try {
       this.apply(event);
-    } catch {
+    } catch (_error) {
       // Skip the rest of a malformed event.
     }
   }
