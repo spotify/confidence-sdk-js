@@ -194,7 +194,7 @@ describe('Telemetry', () => {
   });
 
   it('flushes before the uploaded JSON exceeds the 64KB keepalive limit', () => {
-    const telemetry = new Telemetry({ disabled: false, environment: 'backend' });
+    const telemetry = new Telemetry({ disabled: false, environment: 'client' });
     let snapshot: Monitoring | undefined;
     telemetry.onFlush = () => {
       snapshot = telemetry.getSnapshot();

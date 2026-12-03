@@ -9,7 +9,8 @@ import {
 import { Logger } from './logger';
 
 // 0.75 * 64KB keepalive limit = 48KB
-const DEFAULT_MAX_BUFFER_BYTES = 0.75 * 64 * 1024;
+// 0.75 x the 64KB browser keepalive limit for clients, 0.75 x the 1MB proxy limit for backends.
+const DEFAULT_MAX_BUFFER_BYTES = { client: 0.75 * 64 * 1024, backend: 0.75 * 1024 * 1024 };
 
 export type TelemetryOptions = {
   disabled: boolean;
@@ -41,7 +42,7 @@ export class Telemetry {
     this.logger = opts.logger;
     this.platform = opts.environment === 'client' ? Platform.PLATFORM_JS_WEB : Platform.PLATFORM_JS_SERVER;
     this.library = opts.library ?? LibraryTraces_Library.LIBRARY_CONFIDENCE;
-    this.maxBufferBytes = opts.maxBufferBytes ?? DEFAULT_MAX_BUFFER_BYTES;
+    this.maxBufferBytes = opts.maxBufferBytes ?? DEFAULT_MAX_BUFFER_BYTES[opts.environment];
   }
 
   public registerLibraryTraces({ library, version, id }: Tag): TraceConsumer {
