@@ -26,7 +26,15 @@ const PANEL_STYLES = `
   .panel { max-width: min(360px, calc(100vw - 32px)); padding: 14px; border: 1px solid #bed0c0;
     border-radius: 12px; background: #fff; color: #17382c; box-shadow: 0 8px 28px #0003;
     font: 14px/1.4 system-ui, sans-serif; position: relative; }
-  strong { display: block; margin-bottom: 4px; font-size: 15px; }
+  .header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  strong { flex: 1; font-size: 15px; }
+  .recording { display: none; font-size: 12px; color: #c92a2a; }
+  .recording::before { content: '●'; margin-right: 4px; }
+  .panel.is-recording .recording { display: inline; }
+  #collapse { padding: 2px 8px; font-size: 12px; }
+  .panel.collapsed { padding: 8px 10px; }
+  .panel.collapsed .header { margin: 0; }
+  .panel.collapsed .body { display: none; }
   p { margin: 0 0 10px; }
   .buttons, .legend { display: flex; flex-wrap: wrap; gap: 6px; }
   button { padding: 7px 9px; border: 1px solid #577661; border-radius: 7px; background: #f5f8f2;
@@ -67,7 +75,12 @@ export function mountPrivacyReviewControls(options: PrivacyReviewControlsOptions
     <style>${PANEL_STYLES}</style>
     <canvas class="overlay"></canvas>
     <div class="panel">
-      <strong>Privacy review</strong>
+      <div class="header">
+        <strong>Privacy review</strong>
+        <span class="recording">Recording</span>
+        <button id="collapse" type="button" aria-expanded="true">Minimise</button>
+      </div>
+      <div class="body">
       <p>Record a short journey and replay it locally. Nothing is sent to Confidence.</p>
       <div class="buttons">
         <button id="start" type="button">Start recording</button>
@@ -80,6 +93,7 @@ export function mountPrivacyReviewControls(options: PrivacyReviewControlsOptions
         <button id="outline" type="button">Outline recorded as-is</button>
       </div>
       <p id="status" role="status"></p>
+      </div>
     </div>`;
   if (styleNonce) shadow.querySelector('style')!.nonce = styleNonce;
   const $ = <T extends Element = HTMLButtonElement>(selector: string) => shadow.querySelector<T>(selector)!;
@@ -89,6 +103,8 @@ export function mountPrivacyReviewControls(options: PrivacyReviewControlsOptions
   const status = $<HTMLElement>('#status');
   const counts = $<HTMLElement>('#counts');
   const outline = $('#outline');
+  const collapse = $('#collapse');
+  const panel = $<HTMLElement>('.panel');
   document.body.appendChild(host);
 
   let review: PrivacyReviewRecording | undefined;
@@ -100,8 +116,17 @@ export function mountPrivacyReviewControls(options: PrivacyReviewControlsOptions
     preview.disabled = !canPreview;
     download.disabled = !canDownload;
     status.textContent = message ?? text;
+    panel.classList.toggle('is-recording', state === 'recording');
   };
   setState('idle');
+
+  // The panel covers a corner of the page, so it can shrink out of the way, and does while recording.
+  const setCollapsed = (collapsed: boolean) => {
+    panel.classList.toggle('collapsed', collapsed);
+    collapse.textContent = collapsed ? 'Expand' : 'Minimise';
+    collapse.setAttribute('aria-expanded', String(!collapsed));
+  };
+  collapse.addEventListener('click', () => setCollapsed(!panel.classList.contains('collapsed')));
 
   // Paints what the replay would look like over the live page, without recording or changing it.
   const classifier = createElementPrivacyClassifier(resolvePrivacyOptions(recordingOptions));
@@ -135,11 +160,13 @@ export function mountPrivacyReviewControls(options: PrivacyReviewControlsOptions
     });
     onRecordingStart?.();
     setState('recording');
+    setCollapsed(true);
   });
 
   preview.addEventListener('click', async () => {
     if (!review) return;
     setState('opening');
+    setCollapsed(false);
     const result = await review.preview();
     if (result === 'empty') {
       review = undefined;
