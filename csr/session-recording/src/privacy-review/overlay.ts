@@ -163,10 +163,43 @@ function paintMaskedText(context: CanvasRenderingContext2D, { element, offsetX, 
 function paintBlocked(context: CanvasRenderingContext2D, { rect }: Box) {
   context.fillStyle = '#d0d0d0';
   context.fillRect(rect.left, rect.top, rect.width, rect.height);
-  context.fillStyle = '#555';
+  // Label only boxes it fits in; a small blocked avatar would otherwise spill the label over its neighbours.
   context.font = '12px system-ui, sans-serif';
+  const label = 'Blocked';
+  if (context.measureText(label).width + 12 > rect.width || rect.height < 24) return;
+  context.fillStyle = '#555';
   context.textBaseline = 'top';
-  context.fillText('Blocked', rect.left + 6, rect.top + 6);
+  context.fillText(label, rect.left + 6, rect.top + 6);
+}
+
+/**
+ * The popup (menu, tooltip, dialog) covering the element's centre, if any, in canvas coordinates.
+ * Painting over it would hide what's on screen, so it's cut out of the paint.
+ */
+function coveringRect({ element, rect, offsetX, offsetY }: Box): Rect | undefined {
+  const root = element.getRootNode() as Document | ShadowRoot;
+  if (typeof root.elementFromPoint !== 'function') return undefined;
+  let hit = root.elementFromPoint(rect.left - offsetX + rect.width / 2, rect.top - offsetY + rect.height / 2);
+  if (!hit || hit === element || element.contains(hit) || hit.contains(element)) return undefined;
+  // Climb to the popup's outermost element that doesn't also contain this one.
+  while (hit.parentElement && !hit.parentElement.contains(element)) hit = hit.parentElement;
+  const r = hit.getBoundingClientRect();
+  return { left: r.left + offsetX, top: r.top + offsetY, width: r.width, height: r.height };
+}
+
+function withCutout(context: CanvasRenderingContext2D, box: Box, paint: () => void) {
+  const cutout = coveringRect(box);
+  if (!cutout) {
+    paint();
+    return;
+  }
+  context.save();
+  context.beginPath();
+  context.rect(0, 0, context.canvas.width, context.canvas.height);
+  context.rect(cutout.left, cutout.top, cutout.width, cutout.height);
+  context.clip('evenodd');
+  paint();
+  context.restore();
 }
 
 /** Paint what the replay would look like over the live page: masked text as stars, blocked elements as placeholders. */
@@ -193,11 +226,11 @@ export function startMaskingOverlay(
     if (!context) return;
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     // Blocked first: masked elements can't sit inside them, but recorded ones may sit on top of either.
-    for (const box of boxes) if (box.state === 'blocked') paintBlocked(context, box);
+    for (const box of boxes) if (box.state === 'blocked') withCutout(context, box, () => paintBlocked(context, box));
     for (const box of boxes) {
       if (box.state !== 'masked') continue;
-      if (box.element.tagName === 'INPUT' || isFormValue(box.element)) paintMaskedValue(context, box);
-      else paintMaskedText(context, box);
+      const isValue = box.element.tagName === 'INPUT' || isFormValue(box.element);
+      withCutout(context, box, () => (isValue ? paintMaskedValue(context, box) : paintMaskedText(context, box)));
     }
     if (!outline) return;
     context.lineWidth = 2;
