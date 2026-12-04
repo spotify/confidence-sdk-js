@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { IncrementalSource, RecordingEventType, RecordingPluginName, type RecordingEvent } from '../events';
+import {
+  IncrementalSource,
+  RecordingEventType,
+  RecordingPluginName,
+  type PluginEventData,
+  type RecordingEvent,
+} from '../events';
 import { findPersonalData } from './scanner';
 import { suggestMaskingConfig } from './suggest';
 
@@ -12,7 +18,11 @@ const el = (id: number, tagName: string, attributes: Record<string, string> = {}
 });
 const text = (id: number, textContent: string) => ({ id, type: 3, textContent });
 
-function recording(body: unknown[], later: object[] = [], href = 'https://shop.test/account') {
+function recording(
+  body: unknown[],
+  later: RecordingEvent[] = [],
+  href = 'https://shop.test/account',
+): RecordingEvent[] {
   return [
     { type: RecordingEventType.Meta, timestamp: 1_000, data: { href, width: 1, height: 1 } },
     {
@@ -21,19 +31,23 @@ function recording(body: unknown[], later: object[] = [], href = 'https://shop.t
       data: { node: { id: 1, type: 0, childNodes: [el(2, 'html', {}, [el(3, 'body', {}, body)])] } },
     },
     ...later,
-  ] as RecordingEvent[];
+  ];
 }
 
-const mutation = (timestamp: number, data: object) => ({
+const mutation = (timestamp: number, data: Record<string, unknown>): RecordingEvent => ({
   type: RecordingEventType.IncrementalSnapshot,
   timestamp,
   data: { source: IncrementalSource.Mutation, adds: [], removes: [], texts: [], attributes: [], ...data },
 });
-const plugin = (plugin: string, payload: object) => ({
-  type: RecordingEventType.Plugin,
-  timestamp: 2_000,
-  data: { plugin, payload },
+const input = (timestamp: number, id: number, typed: string): RecordingEvent => ({
+  type: RecordingEventType.IncrementalSnapshot,
+  timestamp,
+  data: { source: IncrementalSource.Input, id, text: typed },
 });
+const plugin = (data: PluginEventData): RecordingEvent => ({ type: RecordingEventType.Plugin, timestamp: 2_000, data });
+
+// Recordings arrive as parsed JSON, so malformed input is built the same way.
+const parsed = (events: unknown[]): RecordingEvent[] => JSON.parse(JSON.stringify(events));
 
 const where = (events: RecordingEvent[]) =>
   findPersonalData(events).map(({ dataType, surface, nodeId, attribute, source, confidence }) => ({
@@ -69,11 +83,7 @@ describe('findPersonalData', () => {
           texts: [{ id: 5, value: 'Sent to +46 70 123 45 67' }],
           attributes: [{ id: 6, attributes: { title: 'jordan@gmail.com' } }],
         }),
-        {
-          type: RecordingEventType.IncrementalSnapshot,
-          timestamp: 3_000,
-          data: { source: IncrementalSource.Input, id: 6, text: 'typed@gmail.com' },
-        },
+        input(3_000, 6, 'typed@gmail.com'),
       ],
     );
     expect(where(events)).toEqual([
@@ -92,13 +102,7 @@ describe('findPersonalData', () => {
         el(7, 'path', { d: 'M4111111111111111 0', 'stroke-dasharray': '4111111111111111' }),
         el(8, 'style', { _cssText: '.a{content:"jordan@gmail.com"}' }),
       ],
-      [
-        {
-          type: RecordingEventType.IncrementalSnapshot,
-          timestamp: 2_000,
-          data: { source: IncrementalSource.Input, id: 4, text: '****' },
-        },
-      ],
+      [input(2_000, 4, '****')],
     );
     expect(findPersonalData(events)).toEqual([]);
   });
@@ -126,10 +130,19 @@ describe('findPersonalData', () => {
     const events = recording(
       [],
       [
-        plugin(RecordingPluginName.RouteChange, { from: '/', to: '/users/jordan%40gmail.com' }),
-        plugin(RecordingPluginName.NetworkRequest, { initiator: 'fetch', method: 'GET', url: '/api?q=a@gmail.com' }),
-        plugin(RecordingPluginName.Tag, { key: 'customer', value: 'b@gmail.com' }),
-        plugin(RecordingPluginName.ConsoleLog, { level: 'log', payload: ['"c@gmail.com"'], trace: [] }),
+        plugin({
+          plugin: RecordingPluginName.RouteChange,
+          payload: { from: '/', to: '/users/jordan%40gmail.com', trigger: 'pushState' },
+        }),
+        plugin({
+          plugin: RecordingPluginName.NetworkRequest,
+          payload: { initiator: 'fetch', method: 'GET', url: '/api?q=a@gmail.com', status: 200, durationMs: 5 },
+        }),
+        plugin({ plugin: RecordingPluginName.Tag, payload: { key: 'customer', value: 'b@gmail.com' } }),
+        plugin({
+          plugin: RecordingPluginName.ConsoleLog,
+          payload: { level: 'log', payload: ['"c@gmail.com"'], trace: [] },
+        }),
       ],
       'https://shop.test/reset?token=8f14e45fceea167a5a36dedd4bea2543',
     );
@@ -151,17 +164,17 @@ describe('findPersonalData', () => {
     const events = [
       mutation(1, { texts: [null], attributes: [null], adds: 'x', removes: [null] }),
       ...recording([el(4, 'p', {}, [text(5, 'jordan@gmail.com')])]),
-    ] as unknown as RecordingEvent[];
+    ];
     expect(findPersonalData(events)).toHaveLength(1);
   });
 
   it('survives malformed events', () => {
-    const events = [
+    const events = parsed([
       null,
       { type: RecordingEventType.FullSnapshot, timestamp: 1, data: {} },
       mutation(2, { adds: [null], attributes: [{ id: 99, attributes: null }] }),
       { type: RecordingEventType.Plugin, timestamp: 3, data: { plugin: RecordingPluginName.Tag } },
-    ] as unknown as RecordingEvent[];
+    ]);
     expect(findPersonalData(events)).toEqual([]);
   });
 });
