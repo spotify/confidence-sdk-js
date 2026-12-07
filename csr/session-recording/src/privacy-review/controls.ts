@@ -31,10 +31,21 @@ const PANEL_STYLES = `
   .recording { display: none; font-size: 12px; color: #c92a2a; }
   .recording::before { content: '●'; margin-right: 4px; }
   .panel.is-recording .recording { display: inline; }
-  #collapse { padding: 2px 8px; font-size: 12px; }
-  .panel.collapsed { padding: 8px 10px; }
-  .panel.collapsed .header { margin: 0; }
+  #collapse { display: inline-flex; padding: 3px; border-radius: 999px; }
+  #collapse svg { display: block; transition: transform 0.15s; }
+  .panel.collapsed #collapse svg { transform: rotate(180deg); }
+  .panel.collapsed { padding: 4px 4px 4px 10px; border-radius: 999px; box-shadow: 0 2px 8px #0002; }
+  .panel.collapsed .header { margin: 0; gap: 6px; }
+  .panel.collapsed strong { font-size: 12px; }
+  .panel.collapsed .header { white-space: nowrap; }
+  .panel.collapsed.is-recording strong { display: none; }
+  .panel.collapsed .recording { font-size: 11px; }
+
   .panel.collapsed .body { display: none; }
+  #stop, .header .cancel, .cancel { display: none; }
+  .panel.is-recording .body .cancel { display: inline; }
+  .panel.collapsed.is-recording #stop, .panel.collapsed.is-recording .header .cancel {
+    display: inline; padding: 1px 8px; font-size: 11px; border-radius: 999px; }
   p { margin: 0 0 10px; }
   .buttons, .legend { display: flex; flex-wrap: wrap; gap: 6px; }
   button { padding: 7px 9px; border: 1px solid #577661; border-radius: 7px; background: #f5f8f2;
@@ -78,13 +89,16 @@ export function mountPrivacyReviewControls(options: PrivacyReviewControlsOptions
       <div class="header">
         <strong>Privacy review</strong>
         <span class="recording">Recording</span>
-        <button id="collapse" type="button" aria-expanded="true">Minimise</button>
+        <button id="stop" type="button" aria-label="Stop and preview">Stop</button>
+        <button class="cancel" type="button">Cancel</button>
+        <button id="collapse" type="button" aria-expanded="true" aria-label="Minimise" title="Minimise"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <div class="body">
       <p>Record a short journey and replay it locally. Nothing is sent to Confidence.</p>
       <div class="buttons">
         <button id="start" type="button">Start recording</button>
         <button id="preview" type="button">Stop &amp; preview</button>
+        <button class="cancel" type="button">Cancel recording</button>
         <button id="download" type="button">Download review</button>
         <button id="show-masking" type="button">Preview masking</button>
       </div>
@@ -123,9 +137,21 @@ export function mountPrivacyReviewControls(options: PrivacyReviewControlsOptions
   // The panel covers a corner of the page, so it can shrink out of the way, and does while recording.
   const setCollapsed = (collapsed: boolean) => {
     panel.classList.toggle('collapsed', collapsed);
-    collapse.textContent = collapsed ? 'Expand' : 'Minimise';
+    const label = collapsed ? 'Expand' : 'Minimise';
+    collapse.setAttribute('aria-label', label);
+    collapse.title = label;
     collapse.setAttribute('aria-expanded', String(!collapsed));
   };
+  // While minimised, recording can still be stopped without expanding first.
+  $('#stop').addEventListener('click', () => preview.click());
+  // Cancelling discards the capture: no preview tab, no file.
+  shadow.querySelectorAll('.cancel').forEach(button =>
+    button.addEventListener('click', () => {
+      review?.stop();
+      review = undefined;
+      setState('idle', 'Recording cancelled. Nothing was saved.');
+    }),
+  );
   collapse.addEventListener('click', () => setCollapsed(!panel.classList.contains('collapsed')));
 
   // Paints what the replay would look like over the live page, without recording or changing it.
