@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.18.27](https://github.com/spotify/confidence-sdk-js/compare/session-recording-v0.18.26...session-recording-v0.18.27) (2026-12-08)
+
+
+### ✨ New Features
+
+* **csr-recorder:** strip query strings from link and form URLs ([#509](https://github.com/spotify/confidence-sdk-js/issues/509)) ([d770a53](https://github.com/spotify/confidence-sdk-js/commit/d770a534cca77f5feab4e098d9bb160e2df39ca6))
+* **session-recording:** minimise the privacy review panel while recording ([#513](https://github.com/spotify/confidence-sdk-js/issues/513)) ([6e9b19b](https://github.com/spotify/confidence-sdk-js/commit/6e9b19bd2648bb2099a9cbebb1c5155b30aff0ee))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @spotify-confidence/csr-recorder bumped to 0.17.31
+
 ## [0.18.26](https://github.com/spotify/confidence-sdk-js/compare/session-recording-v0.18.25...session-recording-v0.18.26) (2026-12-03)
 
 
