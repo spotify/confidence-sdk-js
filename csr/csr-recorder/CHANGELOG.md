@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.31](https://github.com/spotify/confidence-sdk-js/compare/csr-recorder-v0.17.30...csr-recorder-v0.17.31) (2026-12-08)
+
+
+### ✨ New Features
+
+* **csr-recorder:** strip query strings from link and form URLs ([#509](https://github.com/spotify/confidence-sdk-js/issues/509)) ([d770a53](https://github.com/spotify/confidence-sdk-js/commit/d770a534cca77f5feab4e098d9bb160e2df39ca6))
+
 ## [0.17.30](https://github.com/spotify/confidence-sdk-js/compare/csr-recorder-v0.17.29...csr-recorder-v0.17.30) (2026-12-03)
 
 
