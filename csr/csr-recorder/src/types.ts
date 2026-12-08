@@ -17,6 +17,20 @@ export interface ConsoleCaptureOptions {
   sanitize?: CaptureSanitizer;
 }
 
+/** An attribute whose URL `maskUrls` rewrites: `href` and `ping` on links, `action` and `formaction` on forms. */
+export type UrlAttribute = 'href' | 'ping' | 'action' | 'formaction';
+
+/**
+ * How URLs in link and form attributes are recorded:
+ * - `'strip-query'` (default): remove the query string and fragment.
+ * - `'keep'`: record them as they are.
+ * - a function: return the URL to record. If it throws or returns a non-string, the query is stripped.
+ */
+export type UrlMasking =
+  | 'strip-query'
+  | 'keep'
+  | ((url: string, context: { attribute: UrlAttribute; element: Element | null }) => string);
+
 export interface NetworkCaptureOptions {
   sanitize?: CaptureSanitizer;
 }
@@ -47,6 +61,14 @@ export interface RecordingConfig {
    * already follows `maskInputs`.
    */
   maskDropdowns?: boolean;
+  /**
+   * How link and form URLs are recorded: `href` (and SVG `xlink:href`) and `ping` on `<a>` and
+   * `<area>`, `action` on `<form>`, and `formaction` on `<button>` and `<input>`. Defaults to
+   * `'strip-query'`, because links often carry tokens and ids in their query strings. Stylesheet,
+   * SVG and media URLs are left alone so the replay still loads them, and so are `mailto:` and
+   * `tel:` links. Tokens in a URL's path are not removed. Applied before `maskAttributes`.
+   */
+  maskUrls?: UrlMasking;
   /**
    * CSS selectors for elements whose subtree should be blocked entirely.
    * Joined with `,` and passed to rrweb as `blockSelector`. Matching elements
