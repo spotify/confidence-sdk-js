@@ -190,8 +190,10 @@ const PATTERNS: Pattern[] = [
   {
     dataType: 'phone',
     // International form only: a leading + avoids order numbers and dates.
-    regex: /(?<![\w+])\+\d{1,3}(?:[ .-]?\(?\d{1,4}\)?){2,5}(?!\w)/g,
+    regex: /(?<![\w+])\+\d{1,3}(?:[ .-]?\(?\d{1,4}\)?){2,5}(?![\w%]|\.\d)/g,
     classify(match) {
+      // A signed decimal such as a result delta, e.g. "+12.3456789012345".
+      if (/^\+\d+\.\d+$/.test(match)) return null;
       const digits = digitsOf(match);
       if (digits.length < 8 || digits.length > 15) return null;
       return {

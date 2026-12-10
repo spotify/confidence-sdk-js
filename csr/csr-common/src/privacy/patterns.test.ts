@@ -8,6 +8,10 @@ describe('matchPersonalData', () => {
     ['Signed in as jordan.lee@gmail.com', 'email'],
     ['Call +46 70 123 45 67 for help', 'phone'],
     ['Call (415) 555-0132', 'phone'],
+    ['Call +1 (555) 123-4567', 'phone'],
+    ['Call +447911123456', 'phone'],
+    ['Call +46.70.123.45.67', 'phone'],
+    ['Call +46 70 123 45 67.', 'phone'],
     ['Card 4111 1111 1111 1111 saved', 'paymentCard'],
     ['Card 5500-0000-0000-0004', 'paymentCard'],
     ['Pay to SE45 5000 0000 0583 9825 7466', 'iban'],
@@ -56,6 +60,10 @@ describe('matchPersonalData', () => {
     ['/hc/en-us/articles/4111111111111111-Reset-your-password'],
     ['asset_4111111111111111'],
     ['ISBN 6610000000000'],
+    ['+12.3456789012345%'],
+    ['+12.3456789012345'],
+    ['Lift +0.0512345678901 (95% CI)'],
+    ['+12.34567890123 %'],
   ])('ignores %s', text => {
     expect(types(text)).toEqual([]);
   });
