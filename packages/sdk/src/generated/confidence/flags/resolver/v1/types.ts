@@ -29,6 +29,16 @@ export enum ResolveReason {
   RESOLVE_REASON_TARGETING_KEY_ERROR = 5,
   /** RESOLVE_REASON_ERROR - Unknown error occurred during the resolve */
   RESOLVE_REASON_ERROR = 6,
+  /** RESOLVE_REASON_UNRECOGNIZED_TARGETING_RULE - The flag could not be resolved because a targeting rule was not recognized */
+  RESOLVE_REASON_UNRECOGNIZED_TARGETING_RULE = 7,
+  /** RESOLVE_REASON_MATERIALIZATION_NOT_SUPPORTED - The flag could not be resolved because a rule is using materialization */
+  RESOLVE_REASON_MATERIALIZATION_NOT_SUPPORTED = 8,
+  /** RESOLVE_REASON_TYPE_MISMATCH - The resolved value type does not match the type requested by the SDK */
+  RESOLVE_REASON_TYPE_MISMATCH = 9,
+  /** RESOLVE_REASON_FLAG_NOT_FOUND - The flag was not found in the resolve response */
+  RESOLVE_REASON_FLAG_NOT_FOUND = 10,
+  /** RESOLVE_REASON_BUNDLE - A bundle resolve was performed (multiple flags resolved at once) */
+  RESOLVE_REASON_BUNDLE = 11,
   UNRECOGNIZED = -1,
 }
 
@@ -55,6 +65,21 @@ export function resolveReasonFromJSON(object: any): ResolveReason {
     case 6:
     case 'RESOLVE_REASON_ERROR':
       return ResolveReason.RESOLVE_REASON_ERROR;
+    case 7:
+    case 'RESOLVE_REASON_UNRECOGNIZED_TARGETING_RULE':
+      return ResolveReason.RESOLVE_REASON_UNRECOGNIZED_TARGETING_RULE;
+    case 8:
+    case 'RESOLVE_REASON_MATERIALIZATION_NOT_SUPPORTED':
+      return ResolveReason.RESOLVE_REASON_MATERIALIZATION_NOT_SUPPORTED;
+    case 9:
+    case 'RESOLVE_REASON_TYPE_MISMATCH':
+      return ResolveReason.RESOLVE_REASON_TYPE_MISMATCH;
+    case 10:
+    case 'RESOLVE_REASON_FLAG_NOT_FOUND':
+      return ResolveReason.RESOLVE_REASON_FLAG_NOT_FOUND;
+    case 11:
+    case 'RESOLVE_REASON_BUNDLE':
+      return ResolveReason.RESOLVE_REASON_BUNDLE;
     case -1:
     case 'UNRECOGNIZED':
     default:
@@ -78,6 +103,16 @@ export function resolveReasonToJSON(object: ResolveReason): string {
       return 'RESOLVE_REASON_TARGETING_KEY_ERROR';
     case ResolveReason.RESOLVE_REASON_ERROR:
       return 'RESOLVE_REASON_ERROR';
+    case ResolveReason.RESOLVE_REASON_UNRECOGNIZED_TARGETING_RULE:
+      return 'RESOLVE_REASON_UNRECOGNIZED_TARGETING_RULE';
+    case ResolveReason.RESOLVE_REASON_MATERIALIZATION_NOT_SUPPORTED:
+      return 'RESOLVE_REASON_MATERIALIZATION_NOT_SUPPORTED';
+    case ResolveReason.RESOLVE_REASON_TYPE_MISMATCH:
+      return 'RESOLVE_REASON_TYPE_MISMATCH';
+    case ResolveReason.RESOLVE_REASON_FLAG_NOT_FOUND:
+      return 'RESOLVE_REASON_FLAG_NOT_FOUND';
+    case ResolveReason.RESOLVE_REASON_BUNDLE:
+      return 'RESOLVE_REASON_BUNDLE';
     case ResolveReason.UNRECOGNIZED:
     default:
       return 'UNRECOGNIZED';

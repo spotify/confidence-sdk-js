@@ -111,6 +111,8 @@ FlagBundle.evaluate(bundle, 'promo-banner.title', 'default title');
 
 Each result carries the `reason` the flag resolved the way it did, the assigned `variant`, and `shouldApply`. Pass an optional `Logger` as the fourth argument to have evaluation failures reported.
 
+The flag key is split at the first dot: the part before it selects the flag from the bundle, and the rest is read as a dot path into the value. Flag names are dot-free, so a key like `'promo-banner.title'` always means "the `title` field of the flag `promo-banner`".
+
 ## Recording exposure
 
 When a resolve deferred exposure, `apply` records it against the bundle's token. Pass one flag name or several; several are sent in a single request.
