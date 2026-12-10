@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.18.20](https://github.com/spotify/confidence-sdk-js/compare/csr-common-v0.18.19...csr-common-v0.18.20) (2026-12-10)
+
+
+### 🐛 Bug Fixes
+
+* **csr-common:** describe why an email address was flagged ([#516](https://github.com/spotify/confidence-sdk-js/issues/516)) ([dd2d5a2](https://github.com/spotify/confidence-sdk-js/commit/dd2d5a2e9cc45ec7f90d06b03d2561328f70a895))
+* **csr-common:** stop matching signed decimals as phone numbers ([#515](https://github.com/spotify/confidence-sdk-js/issues/515)) ([7c4ab24](https://github.com/spotify/confidence-sdk-js/commit/7c4ab24380233fa730da47f67c5fcc2a5094a84a))
+
 ## [0.18.19](https://github.com/spotify/confidence-sdk-js/compare/csr-common-v0.18.18...csr-common-v0.18.19) (2026-12-03)
 
 
