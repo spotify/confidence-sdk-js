@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.18.28](https://github.com/spotify/confidence-sdk-js/compare/session-recording-v0.18.27...session-recording-v0.18.28) (2026-12-10)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @spotify-confidence/csr-common bumped to 0.18.20
+    * @spotify-confidence/csr-recorder bumped to 0.17.32
+
 ## [0.18.27](https://github.com/spotify/confidence-sdk-js/compare/session-recording-v0.18.26...session-recording-v0.18.27) (2026-12-08)
 
 
