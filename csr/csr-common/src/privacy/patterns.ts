@@ -139,7 +139,7 @@ const PATTERNS: Pattern[] = [
       if (ASSET_NAME_DOMAIN.test(domain)) return null;
       // An address at the site's own domain is one it publishes about itself.
       if (isSiteDomain(domain, hostname)) return null;
-      return { confidence: 'high', patternDescription: 'email address' };
+      return { confidence: 'high', patternDescription: 'address at an external domain' };
     },
   },
   {
