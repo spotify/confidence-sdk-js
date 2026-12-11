@@ -47,12 +47,13 @@ Recording rules in Confidence decide which sessions get recorded by matching on 
 - **Anonymous visitors:** if there's no logged-in user, use the app's existing anonymous or device id if it has one. Don't invent a new id scheme without asking the user.
 - Add `environment` (for example `production` or `staging`) if the app knows it, so test traffic can be filtered out.
 - Don't put emails, names or other personal data in context.
+- **Logout:** call `recorder.stop()` when the user logs out, so the rest of the session isn't recorded under their targeting key. If another user can log in without a page reload, reload the page on logout so the next login starts a fresh recorder with their context.
 
 ## 4. Configure privacy from the code
 
 This is the main privacy check. It covers every screen, including ones a browser session won't reach, such as error states, dialogs, empty states and screens only some roles see.
 
-Ask the user which masking level fits their privacy requirements, and explain the trade-off:
+Ask the user which masking level fits their privacy requirements, and explain the trade-off. If you can't ask, use `text`:
 
 - **`masking.level: 'inputs'`** (default): typed values are masked, page text is recorded. Mask sensitive areas with `data-csr-mask` or `masking.selectors`.
 - **`masking.level: 'text'`**: all text is masked; opt safe areas back in with `data-csr-unmask`. Safer when the app shows a lot of personal data.
@@ -72,19 +73,23 @@ Full reference: [Privacy: masking and blocking](./README.md#privacy-masking-and-
 
 The [offline privacy review](./README.md#offline-privacy-review) records locally and uploads nothing. It only sees the screens and data that were on the page while recording, so treat it as a check that your masking works, not as proof the app is clean.
 
-In a local or test build only, add `review: privacyReview` to your `initSessionRecorder` call. The recorder then uploads nothing and shows a floating review panel instead:
+In a local or test build only, pass `review: privacyReview` to your `initSessionRecorder` call. The recorder then uploads nothing and shows a floating review panel instead. Load it with a dynamic import behind the app's dev-only check, so it can't reach the production bundle:
 
 ```typescript
-import { privacyReview } from '@spotify-confidence/session-recording/privacy-review';
+const review = import.meta.env.DEV
+  ? (await import('@spotify-confidence/session-recording/privacy-review')).privacyReview
+  : undefined;
 
-initSessionRecorder({ clientSecret, context, masking, blocking, review: privacyReview });
+initSessionRecorder({ clientSecret, context, masking, blocking, review });
 ```
+
+Use the app's own dev check if it isn't Vite (for example `process.env.NODE_ENV === 'development'`). The panel sits in a bottom corner and can cover widgets there; minimise it with its collapse arrow when you need to click underneath.
 
 **If you can drive a browser** (Playwright or a browser tool), run the review yourself:
 
 1. Open the app and click **Start recording** in the panel.
 2. Go through the main journeys, typing realistic values into forms. If a journey needs a login, ask the user for a test account; never guess credentials.
-3. Click **Stop & preview**. A viewer opens in a new tab with the replay and a leak report listing values that still look like personal data.
+3. Click **Stop & preview**. A viewer opens in a new tab with the replay and a leak report listing values that still look like personal data. If the tab doesn't open or closes straight away, the app's Content Security Policy or popup blocking stopped it: click **Download review** instead, and open the downloaded HTML file directly in the browser. It contains the same viewer and events.
 4. In the viewer, click **Download events (JSON)** and read the downloaded file. Look for personal data the leak report can't recognise by format, such as names, street addresses, order details or free text, in text nodes, attribute values, typed values, URLs and tags.
 5. Fix what you find in the code and run the review again. Delete the downloaded file when you're done, because it contains captured page data.
 
