@@ -22,7 +22,7 @@ Use the app's own package manager.
 
 ## 3. Initialise once
 
-Call `initSessionRecorder` exactly once per page load, as early as possible in client code:
+Call `initSessionRecorder` exactly once per page load, in client code, as soon as the context it needs is known. If the targeting key or user id only exists after login, initialise once it's known (for example in an effect that runs when the user signs in), not at startup with the id missing:
 
 ```typescript
 import { initSessionRecorder } from '@spotify-confidence/session-recording';
@@ -33,15 +33,16 @@ export const recorder = initSessionRecorder({
 });
 ```
 
-- Read the secret from the app's existing config or environment mechanism if it has one (for example `import.meta.env.VITE_CONFIDENCE_CLIENT_SECRET` or `process.env.NEXT_PUBLIC_CONFIDENCE_CLIENT_SECRET`). It is a client secret, meant to ship in browser code, so a public env var is fine.
-- In React, make sure strict mode or re-renders don't call it twice: initialise at module level or behind a ref.
+- Read the secret from the app's existing config or environment mechanism (for example `import.meta.env.VITE_CONFIDENCE_CLIENT_SECRET` or `process.env.NEXT_PUBLIC_CONFIDENCE_CLIENT_SECRET`). Put the value in the app's local env file that isn't committed, add the variable name with an empty value to its example env file if it has one, and tell the user to set it wherever the app is built or deployed. It is a client secret, meant to ship in browser code, so a public env var is fine.
+- In React, make sure strict mode or re-renders don't call it twice: initialise at module level, behind a ref, or in a module that returns the existing recorder on later calls.
+
 ### Context
 
 Recording rules in Confidence decide which sessions get recorded by matching on context fields. A rule only matches if the context you pass has the **exact field name** it targets on. If a rule targets a field called `account_key` and you pass `visitor_id`, that rule never matches and those sessions aren't recorded.
 
 - **If the prompt gave you a targeting key**, make sure the context always includes a field with exactly that name, set to a stable user or account id. Pass the other fields the prompt lists too, under the same names.
 - **If the prompt gave no targeting key**, the rules don't need one. Don't invent a field to satisfy them; pass the context described below.
-- **If the app already uses Confidence flags**, pass the same context to the recorder: the same targeting key field and value, and the same other fields. Share one function or object between the two rather than copying it, so they stay aligned when either changes. If the prompt's targeting key differs from the one flags use, include both and tell the user about the mismatch.
+- **If the app already uses Confidence flags**, pass the same context to the recorder: the same targeting key field and value, and the same other fields. Share one function or object between the two rather than copying it, so they stay aligned when either changes. Any field you add for recording, such as `environment`, goes into that shared context too, so flags get it as well. If the prompt's targeting key differs from the one flags use, include both and tell the user about the mismatch.
 - **Otherwise**, pass a stable user or account id, and a build version if the app has one, for example `context: { visitor_id: user.id, buildVersion }`.
 - **Anonymous visitors:** if there's no logged-in user, use the app's existing anonymous or device id if it has one. Don't invent a new id scheme without asking the user.
 - Add `environment` (for example `production` or `staging`) if the app knows it, so test traffic can be filtered out.
@@ -59,7 +60,7 @@ Ask the user which masking level fits their privacy requirements, and explain th
 Then go through the codebase, not just the main pages, for components that render personal data: names, emails, addresses, phone numbers, payment details, account ids and free-text user content. Follow data from API responses, stores and props to where it's rendered. For each one:
 
 - add `data-csr-mask` to elements whose text is personal data,
-- add `data-csr-block` to elements that should not be recorded at all (third-party widgets, embedded documents, video),
+- add `data-csr-block` to elements that should not be recorded at all (third-party widgets, embedded documents, video). If you also set `blocking.selectors`, keep `'[data-csr-block]'` and `'video'` in the list, because your list replaces the defaults,
 - list attributes that hold personal data in `masking.attributes`,
 - set `masking.dropdowns: true` if dropdown options contain personal data.
 
@@ -71,27 +72,25 @@ Full reference: [Privacy: masking and blocking](./README.md#privacy-masking-and-
 
 The [offline privacy review](./README.md#offline-privacy-review) records locally and uploads nothing. It only sees the screens and data that were on the page while recording, so treat it as a check that your masking works, not as proof the app is clean.
 
-**If you can drive a browser** (Playwright or a browser tool), do a quick check yourself. In a local build only, start a review and expose it:
-
-```typescript
-import { startPrivacyReviewRecording } from '@spotify-confidence/session-recording/privacy-review';
-
-if (import.meta.env.DEV) {
-  window.__csrReview = startPrivacyReviewRecording({ masking, blocking });
-}
-```
-
-Click through the main journeys, then read the events with `page.evaluate(() => window.__csrReview.stop())` and scan them with `findPotentialPii(events)`. Also read the events yourself for personal data the scan can't recognise by format, such as names, street addresses, order details or free text, in text nodes, attribute values, typed values, URLs and tags. Fix what you find in the code, check again, then remove the snippet. If a journey needs a login, ask the user for a test account; never guess credentials.
-
-**Then ask the user to run the review on their key flows**, with realistic data, by adding `review: privacyReview` to `initSessionRecorder` in a local or test build:
+In a local or test build only, add `review: privacyReview` to your `initSessionRecorder` call. The recorder then uploads nothing and shows a floating review panel instead:
 
 ```typescript
 import { privacyReview } from '@spotify-confidence/session-recording/privacy-review';
 
-initSessionRecorder({ clientSecret, masking, blocking, review: privacyReview });
+initSessionRecorder({ clientSecret, context, masking, blocking, review: privacyReview });
 ```
 
-They should watch the replay and fix anything the leak report finds. If they click **Download events (JSON)** and give you the file, read it the same way as above, then tell them to delete it, because it contains captured page data. Never ship `review` to production.
+**If you can drive a browser** (Playwright or a browser tool), run the review yourself:
+
+1. Open the app and click **Start recording** in the panel.
+2. Go through the main journeys, typing realistic values into forms. If a journey needs a login, ask the user for a test account; never guess credentials.
+3. Click **Stop & preview**. A viewer opens in a new tab with the replay and a leak report listing values that still look like personal data.
+4. In the viewer, click **Download events (JSON)** and read the downloaded file. Look for personal data the leak report can't recognise by format, such as names, street addresses, order details or free text, in text nodes, attribute values, typed values, URLs and tags.
+5. Fix what you find in the code and run the review again. Delete the downloaded file when you're done, because it contains captured page data.
+
+**Then ask the user to run the same review on their key flows** with realistic data, and to watch the replay as well as reading the leak report. If they give you the events JSON, read it the same way, then tell them to delete it.
+
+Remove `review: privacyReview` before shipping. It must never reach production.
 
 ## 6. Content Security Policy
 
@@ -102,7 +101,7 @@ If the app has a CSP, add:
 
 ## 7. Deploy, verify and keep checking
 
-- Run the app locally, set `sessionStorage.setItem('CSR_DEBUG', 'true')` in the browser console and reload. `[CSR]` logs should show a session being established.
+- Run the app locally, set `sessionStorage.setItem('CSR_DEBUG', 'true')` in the browser console and reload. With a valid secret, `[CSR]` logs show a session being established. A blocked worker or blocked request to `recording.confidence.dev` means the CSP needs fixing (step 6). An HTTP 401 on the session request means the secret is wrong or missing: check the env variable, not the code.
 - If you can deploy, deploy the change the way this repo normally ships. Otherwise tell the user what to merge and deploy.
 - Tell the user to open Session recordings in Confidence: the first recordings appear a few minutes after real traffic hits the deployed app.
 - Tell the user to check the **privacy signals** on recordings during the first days live. Confidence runs the same detection on real sessions, so it covers screens and data that no local check reached. Ask them to send you any findings, and mask or block the elements they point to.
