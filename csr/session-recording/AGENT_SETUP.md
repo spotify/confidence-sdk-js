@@ -42,10 +42,9 @@ Recording rules in Confidence decide which sessions get recorded by matching on 
 
 - **If the prompt gave you a targeting key**, make sure the context always includes a field with exactly that name, set to a stable user or account id. Pass the other fields the prompt lists too, under the same names.
 - **If the prompt gave no targeting key**, the rules don't need one. Don't invent a field to satisfy them; pass the context described below.
-- **If the app already uses Confidence flags**, pass the same context to the recorder: the same targeting key field and value, and the same other fields. Share one function or object between the two rather than copying it, so they stay aligned when either changes. Any field you add for recording, such as `environment`, goes into that shared context too, so flags get it as well. If the prompt's targeting key differs from the one flags use, include both and tell the user about the mismatch.
+- **If the app already uses Confidence flags**, pass the same context to the recorder: the same targeting key field and value, and the same other fields. Share one function or object between the two rather than copying it, so they stay aligned when either changes. Any field you add for recording goes into that shared context too, so flags get it as well. If the prompt's targeting key differs from the one flags use, include both and tell the user about the mismatch.
 - **Otherwise**, pass a stable user or account id, and a build version if the app has one, for example `context: { visitor_id: user.id, buildVersion }`.
 - **Anonymous visitors:** if there's no logged-in user, use the app's existing anonymous or device id if it has one. Don't invent a new id scheme without asking the user.
-- Add `environment` (for example `production` or `staging`) if the app knows it, so test traffic can be filtered out.
 - Don't put emails, names or other personal data in context.
 - **Logout:** call `recorder.stop()` when the user logs out, so the rest of the session isn't recorded under their targeting key. If another user can log in without a page reload, reload the page on logout so the next login starts a fresh recorder with their context.
 
@@ -89,7 +88,7 @@ Use the app's own dev check if it isn't Vite (for example `process.env.NODE_ENV 
 
 1. Open the app and click **Start recording** in the panel.
 2. Go through the main journeys, typing realistic values into forms. If a journey needs a login, ask the user for a test account; never guess credentials.
-3. Click **Stop & preview**. A viewer opens in a new tab with the replay and a leak report listing values that still look like personal data. If the tab doesn't open or closes straight away, the app's Content Security Policy or popup blocking stopped it: click **Download review** instead, and open the downloaded HTML file directly in the browser. It contains the same viewer and events.
+3. Click **Stop & preview**. While recording, the panel may be minimised to a bar where this button reads **Stop** (accessible name "Stop and preview"). A viewer opens in a new tab with the replay and a leak report listing values that still look like personal data. If the app's Content Security Policy restricts `script-src`, skip the preview: the viewer can't run under it. If the tab doesn't open or closes straight away, the CSP or popup blocking stopped it. In either case click **Download review** instead, and open the downloaded HTML file directly in the browser. It contains the same viewer and events.
 4. In the viewer, click **Download events (JSON)** and read the downloaded file. Look for personal data the leak report can't recognise by format, such as names, street addresses, order details or free text, in text nodes, attribute values, typed values, URLs and tags.
 5. Fix what you find in the code and run the review again. Delete the downloaded file when you're done, because it contains captured page data.
 
@@ -106,7 +105,7 @@ If the app has a CSP, add:
 
 ## 7. Deploy, verify and keep checking
 
-- Run the app locally, set `sessionStorage.setItem('CSR_DEBUG', 'true')` in the browser console and reload. With a valid secret, `[CSR]` logs show a session being established. A blocked worker or blocked request to `recording.confidence.dev` means the CSP needs fixing (step 6). An HTTP 401 on the session request means the secret is wrong or missing: check the env variable, not the code.
+- Remove `review` first, since review mode creates no session. Then run the app locally, set `sessionStorage.setItem('CSR_DEBUG', 'true')` in the browser console and reload. With a valid secret, `[CSR]` logs show a session being established. A blocked worker or blocked request to `recording.confidence.dev` means the CSP needs fixing (step 6). An HTTP 401 on the session request means the secret is wrong or missing: check the env variable, not the code.
 - If you can deploy, deploy the change the way this repo normally ships. Otherwise tell the user what to merge and deploy.
 - Tell the user to open Session recordings in Confidence: the first recordings appear a few minutes after real traffic hits the deployed app.
 - Tell the user to check the **privacy signals** on recordings during the first days live. Confidence runs the same detection on real sessions, so it covers screens and data that no local check reached. Ask them to send you any findings, and mask or block the elements they point to.
