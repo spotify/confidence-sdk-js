@@ -103,17 +103,17 @@ describe('findPersonalData', () => {
     expect(findPersonalData(events)).toEqual([]);
   });
 
-  it('ignores placeholders and attributes added by the browser or extensions', () => {
+  it('ignores placeholders and attributes added by Chrome on iOS or extensions', () => {
     expect(
       where(
         recording([
           el(4, 'input', { placeholder: 'you@company.com' }),
           el(5, 'body', { 'data-__gcrweb-annotatedpagecontent-processed': 'GB82WEST12345698765432' }),
           el(6, 'div', { 'data-extension-id': 'jordan.lee@gmail.com' }),
-          el(7, 'div', { 'data-owner': 'jordan.lee@gmail.com' }),
+          el(7, 'div', { 'data-__user': 'jordan.lee@gmail.com' }),
         ]),
       ),
-    ).toEqual([expect.objectContaining({ dataType: 'email', attribute: 'data-owner', nodeId: 7 })]);
+    ).toEqual([expect.objectContaining({ dataType: 'email', attribute: 'data-__user', nodeId: 7 })]);
   });
 
   it('reports contact links at low confidence and skips their href', () => {

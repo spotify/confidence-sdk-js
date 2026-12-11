@@ -244,8 +244,8 @@ export class PrivacyScanner {
     if (typeof value !== 'string' || !value || isMasked(value)) return;
     // rrweb's own attributes, such as inlined stylesheets (`_cssText`) and `rr_*` state.
     if (NON_CONTENT_ATTRIBUTES.has(name) || name.startsWith('rr_') || name.startsWith('_')) return;
-    // Added by the browser, such as Chrome on iOS's `data-__gcrweb-*` ids, which can pass an IBAN check.
-    if (name.startsWith('data-__')) return;
+    // Chrome on iOS adds random ids here, which can pass an IBAN check.
+    if (name.startsWith('data-__gcrweb-')) return;
     if (name === 'href' && CONTACT_LINK.test(value)) return;
     const tagName = this.nodes.getNode(id)?.tagName;
     if (name === 'value' && (tagName === 'input' || tagName === 'textarea')) {
