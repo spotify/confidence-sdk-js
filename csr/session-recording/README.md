@@ -448,6 +448,14 @@ recorder.tag('plan', 'premium');
 recorder.measure('checkout_items', 3);
 ```
 
+A tag belongs to the recording it was added in. When a visitor is away long enough for the session to expire, the recording that replaces it starts without earlier tags. For tags that describe the whole visit, such as the signed-in organization, pass `{ persist: true }`. The recorder then sends them into every later recording too, with the latest value for each key:
+
+```typescript
+recorder.tag('org_name', 'acme', { persist: true });
+```
+
+Tags added before recording starts are sent once it does.
+
 ## API
 
 ### `initSessionRecorder(options): SessionRecorder`
@@ -456,14 +464,14 @@ Creates a session recorder. Always returns a `SessionRecorder` — safe to call,
 
 ### `SessionRecorder`
 
-| Method                 | Description                                                    |
-| ---------------------- | -------------------------------------------------------------- |
-| `start()`              | Start recording. No-op in automatic mode.                      |
-| `stop()`               | Stop recording permanently. Idempotent.                        |
-| `tag(key, value?)`     | Attach a string tag. Tags with the same key accumulate values. |
-| `measure(key, value?)` | Record a numeric measurement. Same key = summed.               |
-| `setFlags(flags)`      | Record flag assignments, keyed by flag name. Calls merge.      |
-| `isRecording`          | Whether the recorder is actively capturing events.             |
+| Method                       | Description                                                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `start()`                    | Start recording. No-op in automatic mode.                                                                               |
+| `stop()`                     | Stop recording permanently. Idempotent.                                                                                 |
+| `tag(key, value?, options?)` | Attach a string tag. Tags with the same key accumulate values. `{ persist: true }` also sends it into later recordings. |
+| `measure(key, value?)`       | Record a numeric measurement. Same key = summed.                                                                        |
+| `setFlags(flags)`            | Record flag assignments, keyed by flag name. Calls merge.                                                               |
+| `isRecording`                | Whether the recorder is actively capturing events.                                                                      |
 
 ## License
 

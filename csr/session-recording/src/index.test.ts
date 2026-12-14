@@ -356,24 +356,73 @@ describe('initSessionRecorder', () => {
       expect(tagPayloads(uploader)).toEqual([{ key: 'plan', value: 'pro' }]);
     });
 
-    it('sends every tag again, once each, into the replacement recording after a restart', async () => {
+    it('does not carry tags into the replacement recording after a restart', async () => {
+      const uploader = mockUploader();
+      createUploader.mockResolvedValueOnce(uploader);
+      record.mockReturnValue(vi.fn());
+
+      const recorder = initSessionRecorder({ clientSecret: 'secret' });
+      recorder.tag('before', 'start');
+      await flushPromises();
+      recorder.tag('during', 'first');
+      uploader.mockClear();
+
+      createUploader.mock.calls[0][0].onSessionRestart();
+      recorder.tag('during', 'second');
+
+      expect(tagPayloads(uploader)).toEqual([{ key: 'during', value: 'second' }]);
+    });
+
+    it('sends persistent tags into the first recording and again after each restart', async () => {
+      const uploader = mockUploader();
+      createUploader.mockResolvedValueOnce(uploader);
+      record.mockReturnValue(vi.fn());
+
+      const recorder = initSessionRecorder({ clientSecret: 'secret' });
+      recorder.tag('org_name', 'voys', { persist: true });
+      recorder.tag('crash_scope', 'app');
+      await flushPromises();
+
+      expect(tagPayloads(uploader)).toEqual([
+        { key: 'crash_scope', value: 'app' },
+        { key: 'org_name', value: 'voys' },
+      ]);
+
+      uploader.mockClear();
+      createUploader.mock.calls[0][0].onSessionRestart();
+      createUploader.mock.calls[0][0].onSessionRestart();
+
+      expect(tagPayloads(uploader)).toEqual([
+        { key: 'org_name', value: 'voys' },
+        { key: 'org_name', value: 'voys' },
+      ]);
+    });
+
+    it('sends a persistent tag again only when its value changes, and replays the latest value', async () => {
       const uploader = mockUploader();
       createUploader.mockResolvedValueOnce(uploader);
       record.mockReturnValue(vi.fn());
 
       const recorder = initSessionRecorder({ clientSecret: 'secret' });
       await flushPromises();
-      recorder.tag('org_name', 'voys');
-      recorder.tag('org_name', 'voys');
-      recorder.tag('marker');
-      uploader.mockClear();
+      recorder.tag('org_name', 'a', { persist: true });
+      recorder.tag('org_name', 'a', { persist: true });
+      recorder.tag('org_name', 'b', { persist: true });
+      recorder.tag('signed_in', undefined, { persist: true });
 
+      expect(tagPayloads(uploader)).toEqual([
+        { key: 'org_name', value: 'a' },
+        { key: 'org_name', value: 'b' },
+        { key: 'signed_in' },
+      ]);
+
+      uploader.mockClear();
       createUploader.mock.calls[0][0].onSessionRestart();
 
-      expect(tagPayloads(uploader)).toEqual([{ key: 'org_name', value: 'voys' }, { key: 'marker' }]);
+      expect(tagPayloads(uploader)).toEqual([{ key: 'org_name', value: 'b' }, { key: 'signed_in' }]);
     });
 
-    it('does not store or replay invalid tags', async () => {
+    it('does not queue invalid tags', async () => {
       const uploader = mockUploader();
       createUploader.mockResolvedValueOnce(uploader);
       record.mockReturnValue(vi.fn());
@@ -509,6 +558,7 @@ describe('review mode', () => {
       context: { team: 'checkout' },
       appVersion: '1.2.3',
     });
+    review.mount.mock.calls[0][0].onRecordingStart();
     recorder.tag('plan', 'pro');
     recorder.measure('items', 3);
     recorder.tag('bad key!');
@@ -542,12 +592,32 @@ describe('review mode', () => {
     ]);
   });
 
-  it('adds tags made before a review recording starts, and replays them into each one', () => {
+  it('adds tags made before the first review recording starts, once', () => {
     vi.stubGlobal('document', { body: {} });
     const review = reviewModule();
 
     const recorder = initSessionRecorder({ clientSecret: 'secret', review });
     recorder.tag('org_name', 'voys');
+    review.mount.mock.calls[0][0].onRecordingStart();
+    review.mount.mock.calls[0][0].onRecordingStart();
+    recorder.tag('plan', 'pro');
+
+    const tagPayloads = review.addEvent.mock.calls
+      .map(([event]) => event.data)
+      .filter(data => data.plugin === 'csr:tag')
+      .map(data => data.payload);
+    expect(tagPayloads).toEqual([
+      { key: 'org_name', value: 'voys' },
+      { key: 'plan', value: 'pro' },
+    ]);
+  });
+
+  it('replays persistent tags into each review recording', () => {
+    vi.stubGlobal('document', { body: {} });
+    const review = reviewModule();
+
+    const recorder = initSessionRecorder({ clientSecret: 'secret', review });
+    recorder.tag('org_name', 'voys', { persist: true });
     review.mount.mock.calls[0][0].onRecordingStart();
     review.mount.mock.calls[0][0].onRecordingStart();
 
@@ -556,7 +626,6 @@ describe('review mode', () => {
       .filter(data => data.plugin === 'csr:tag')
       .map(data => data.payload);
     expect(tagPayloads).toEqual([
-      { key: 'org_name', value: 'voys' },
       { key: 'org_name', value: 'voys' },
       { key: 'org_name', value: 'voys' },
     ]);

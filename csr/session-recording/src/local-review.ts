@@ -4,7 +4,8 @@ import type { RecordingConfig } from '@spotify-confidence/csr-recorder';
 import type { PrivacyOptions } from './privacy-options';
 import type { SessionRecorder } from './index';
 import { createFlagSet, observeFlagsInto } from './flag-set';
-import { flagEvaluationEvent, measureEvent, tagEvent } from './plugin-events';
+import { flagEvaluationEvent, measureEvent } from './plugin-events';
+import { createTagSet } from './tag-set';
 
 /** The non-DOM capture options a review records with, so their events can be checked too. */
 export type ReviewCaptureOptions = Pick<
@@ -53,7 +54,7 @@ export function startLocalReview(
   let stopObservingFlags: (() => void) | undefined;
   let stopped = false;
   const flags = createFlagSet(debugLogger);
-  const tags = new Map<string, { key: string; value?: string }>();
+  const tags = createTagSet(debugLogger);
   const add = (event: RecordingEvent | undefined) => {
     if (event) panel?.addEvent(event);
   };
@@ -77,7 +78,7 @@ export function startLocalReview(
       onRecordingStart: () => {
         stopObservingFlags?.();
         stopObservingFlags = observeFlagsInto(flags, write => add(flagEvaluationEvent(write)));
-        tags.forEach(({ key, value }) => add(tagEvent(key, value, debugLogger)));
+        tags.startRecording().forEach(add);
       },
     });
   };
@@ -95,12 +96,9 @@ export function startLocalReview(
       panel?.destroy();
       panel = undefined;
     },
-    tag(key, value) {
+    tag(key, value, options) {
       if (stopped) return;
-      const event = tagEvent(key, value, debugLogger);
-      if (!event) return;
-      tags.set(JSON.stringify([key, value]), { key, value });
-      add(event);
+      add(tags.tag(key, value, options));
     },
     measure(key, value) {
       add(measureEvent(key, value, debugLogger));
