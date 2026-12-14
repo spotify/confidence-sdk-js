@@ -53,6 +53,7 @@ export function startLocalReview(
   let stopObservingFlags: (() => void) | undefined;
   let stopped = false;
   const flags = createFlagSet(debugLogger);
+  const tags = new Map<string, { key: string; value?: string }>();
   const add = (event: RecordingEvent | undefined) => {
     if (event) panel?.addEvent(event);
   };
@@ -76,6 +77,7 @@ export function startLocalReview(
       onRecordingStart: () => {
         stopObservingFlags?.();
         stopObservingFlags = observeFlagsInto(flags, write => add(flagEvaluationEvent(write)));
+        tags.forEach(({ key, value }) => add(tagEvent(key, value, debugLogger)));
       },
     });
   };
@@ -94,7 +96,11 @@ export function startLocalReview(
       panel = undefined;
     },
     tag(key, value) {
-      add(tagEvent(key, value, debugLogger));
+      if (stopped) return;
+      const event = tagEvent(key, value, debugLogger);
+      if (!event) return;
+      tags.set(JSON.stringify([key, value]), { key, value });
+      add(event);
     },
     measure(key, value) {
       add(measureEvent(key, value, debugLogger));

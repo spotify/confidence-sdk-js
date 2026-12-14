@@ -86,7 +86,11 @@ export interface SessionRecorder {
   start(): void;
   /** Stop recording permanently. Idempotent. */
   stop(): void;
-  /** Attach a custom tag to this recording. Tags with the same key accumulate values. Omit value for a valueless marker. */
+  /**
+   * Attach a custom tag to this recording. Tags with the same key accumulate values. Omit value for a valueless
+   * marker. Tags added before recording starts are sent once it does, and every tag is sent again into a
+   * replacement recording after a session restart.
+   */
   tag(key: string, value?: string): void;
   /** Record a numeric measurement. Measurements with the same key are summed. Omit value to count occurrences (each call adds 1). */
   measure(key: string, value?: number): void;
@@ -144,6 +148,7 @@ export function initSessionRecorder(options: InitSessionRecorderOptions): Sessio
   let started = false;
   let stopped = false;
   const flags = createFlagSet(debugLogger);
+  const tags = new Map<string, { key: string; value?: string }>();
 
   const recordingConfig = {
     ...resolvePrivacyOptions(options, debugLogger),
@@ -157,6 +162,13 @@ export function initSessionRecorder(options: InitSessionRecorderOptions): Sessio
 
   function emitFlagEvaluation(write: FlagWrite): void {
     sendEvent?.(flagEvaluationEvent(write));
+  }
+
+  function emitTags(): void {
+    tags.forEach(({ key, value }) => {
+      const event = tagEvent(key, value, debugLogger);
+      if (event) sendEvent?.(event);
+    });
   }
 
   async function initAndRecord() {
@@ -186,6 +198,7 @@ export function initSessionRecorder(options: InitSessionRecorderOptions): Sessio
           // that shaped the experience being recorded.
           stopObservingFlags?.();
           stopObservingFlags = observeFlagsInto(flags, emitFlagEvaluation);
+          emitTags();
         },
       });
 
@@ -212,6 +225,7 @@ export function initSessionRecorder(options: InitSessionRecorderOptions): Sessio
       stopRecorder = record(sendEvent, recordingConfig);
 
       stopObservingFlags = observeFlagsInto(flags, emitFlagEvaluation);
+      emitTags();
     } catch (err) {
       debugLogger?.(`Recording disabled: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -251,8 +265,11 @@ export function initSessionRecorder(options: InitSessionRecorderOptions): Sessio
       closeUploader = null;
     },
     tag(key: string, value?: string) {
+      if (stopped) return;
       const event = tagEvent(key, value, debugLogger);
-      if (event) sendEvent?.(event);
+      if (!event) return;
+      tags.set(JSON.stringify([key, value]), { key, value });
+      sendEvent?.(event);
     },
     measure(key: string, value?: number) {
       const event = measureEvent(key, value, debugLogger);
