@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.18.29](https://github.com/spotify/confidence-sdk-js/compare/session-recording-v0.18.28...session-recording-v0.18.29) (2026-12-16)
+
+
+### 📚 Documentation
+
+* **session-recording:** add setup instructions for coding agents ([#519](https://github.com/spotify/confidence-sdk-js/issues/519)) ([108df1a](https://github.com/spotify/confidence-sdk-js/commit/108df1a30574eba63786b667ffc5bd546ea8e1f4))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @spotify-confidence/csr-common bumped to 0.18.21
+    * @spotify-confidence/csr-recorder bumped to 0.17.33
+
 ## [0.18.28](https://github.com/spotify/confidence-sdk-js/compare/session-recording-v0.18.27...session-recording-v0.18.28) (2026-12-10)
 
 

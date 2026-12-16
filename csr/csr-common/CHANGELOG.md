@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.21](https://github.com/spotify/confidence-sdk-js/compare/csr-common-v0.18.20...csr-common-v0.18.21) (2026-12-16)
+
+
+### 🐛 Bug Fixes
+
+* **csr-common:** ignore browser-added attributes and placeholders in privacy detection ([#518](https://github.com/spotify/confidence-sdk-js/issues/518)) ([8ddd00b](https://github.com/spotify/confidence-sdk-js/commit/8ddd00b51309b4c15fd6b80413e01c1b5def6863))
+
 ## [0.18.20](https://github.com/spotify/confidence-sdk-js/compare/csr-common-v0.18.19...csr-common-v0.18.20) (2026-12-10)
 
 
