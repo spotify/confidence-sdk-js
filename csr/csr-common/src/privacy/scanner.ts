@@ -93,6 +93,10 @@ const NON_CONTENT_ATTRIBUTES = new Set([
   'keySplines',
   'kernelMatrix',
   'tableValues',
+  // Example text the page author wrote, not data about the visitor.
+  'placeholder',
+  // Added by browser extensions.
+  'data-extension-id',
 ]);
 const URL_ATTRIBUTES = new Set(['href', 'src', 'srcset', 'action', 'formaction', 'poster', 'data', 'cite', 'ping']);
 // Often a published support contact, so personal data shown in one is reported at low confidence.
@@ -240,6 +244,8 @@ export class PrivacyScanner {
     if (typeof value !== 'string' || !value || isMasked(value)) return;
     // rrweb's own attributes, such as inlined stylesheets (`_cssText`) and `rr_*` state.
     if (NON_CONTENT_ATTRIBUTES.has(name) || name.startsWith('rr_') || name.startsWith('_')) return;
+    // Chrome on iOS adds random ids here, which can pass an IBAN check.
+    if (name.startsWith('data-__gcrweb-')) return;
     if (name === 'href' && CONTACT_LINK.test(value)) return;
     const tagName = this.nodes.getNode(id)?.tagName;
     if (name === 'value' && (tagName === 'input' || tagName === 'textarea')) {
