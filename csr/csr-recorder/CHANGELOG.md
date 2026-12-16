@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.17.33](https://github.com/spotify/confidence-sdk-js/compare/csr-recorder-v0.17.32...csr-recorder-v0.17.33) (2026-12-16)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @spotify-confidence/csr-common bumped to 0.18.21
+
 ## [0.17.32](https://github.com/spotify/confidence-sdk-js/compare/csr-recorder-v0.17.31...csr-recorder-v0.17.32) (2026-12-10)
 
 
