@@ -141,6 +141,37 @@ describe('Client environment Evaluation', () => {
       const registeredPromise = waitUntilMock.mock.calls[0][0];
       await orTimeout(registeredPromise, 15);
     });
+
+    it('should surface resolver reasons added after this SDK was released', async () => {
+      resolveHandlerMock.mockImplementation(() =>
+        Promise.resolve({
+          resolvedFlags: [
+            {
+              flag: 'flags/materialization-flag',
+              reason: 'RESOLVE_REASON_MATERIALIZATION_NOT_SUPPORTED',
+            },
+            {
+              flag: 'flags/unrecognized-rule-flag',
+              reason: 'RESOLVE_REASON_UNRECOGNIZED_TARGETING_RULE',
+            },
+          ],
+          resolveToken: '',
+          resolveId: 'resolve-id',
+        }),
+      );
+      const flagResolution = await instanceUnderTest.resolve({});
+
+      expect(flagResolution.evaluate('materialization-flag.enabled', false)).toMatchObject({
+        reason: 'MATERIALIZATION_NOT_SUPPORTED',
+        value: false,
+      });
+      // An unrecognized targeting rule is an evaluation failure.
+      expect(flagResolution.evaluate('unrecognized-rule-flag.enabled', false)).toMatchObject({
+        reason: 'ERROR',
+        errorCode: 'GENERAL',
+        value: false,
+      });
+    });
   });
 });
 

@@ -279,7 +279,16 @@ function convertReason(reason: ResolveReason): FlagBundle.Reason {
       return 'TARGETING_KEY_ERROR';
     case ResolveReason.RESOLVE_REASON_NO_TREATMENT_MATCH:
       return 'NO_TREATMENT_MATCH';
+    case ResolveReason.RESOLVE_REASON_UNRECOGNIZED_TARGETING_RULE:
+      // The resolver could not evaluate the flag at all, so the caller is
+      // getting a default: that is an ERROR from the caller's perspective.
+      return 'ERROR';
+    case ResolveReason.RESOLVE_REASON_MATERIALIZATION_NOT_SUPPORTED:
+      return 'MATERIALIZATION_NOT_SUPPORTED';
     default:
+      // TYPE_MISMATCH, FLAG_NOT_FOUND and BUNDLE are resolve-level telemetry
+      // reasons (what providers register after evaluating), not per-flag wire
+      // reasons, and UNKNOWN future values fall here too.
       return 'UNSPECIFIED';
   }
 }

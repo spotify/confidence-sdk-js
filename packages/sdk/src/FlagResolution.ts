@@ -47,6 +47,7 @@ type ResolvedFlag = {
     | 'NO_TREATMENT_MATCH'
     | 'FLAG_ARCHIVED'
     | 'TARGETING_KEY_ERROR'
+    | 'MATERIALIZATION_NOT_SUPPORTED'
     | 'ERROR';
   shouldApply: boolean;
   assignmentOrigin: string;
@@ -190,6 +191,12 @@ function toEvaluationReason(reason: ResolveReason): Exclude<FlagEvaluation<unkno
       return 'TARGETING_KEY_ERROR';
     case ResolveReason.RESOLVE_REASON_ERROR:
       return 'ERROR';
+    case ResolveReason.RESOLVE_REASON_UNRECOGNIZED_TARGETING_RULE:
+      // The flag could not be evaluated at all, so the caller is getting a
+      // default: that is an ERROR from the caller's perspective.
+      return 'ERROR';
+    case ResolveReason.RESOLVE_REASON_MATERIALIZATION_NOT_SUPPORTED:
+      return 'MATERIALIZATION_NOT_SUPPORTED';
     default:
       return 'UNSPECIFIED';
   }
