@@ -30,11 +30,15 @@ export const visitorIdentity =
     // folder of the landing page. Cookie order isn't guaranteed, so remove those
     // copies before reading: whatever is left is the root cookie.
     const folderValue = Cookie.get(COOKIE_NAME);
-    removeFolderCopies(domain);
-    const value = Cookie.get(COOKIE_NAME) ?? folderValue ?? uuid();
-    // A root copy written before `domain` was configured would otherwise stay
-    // alongside the domain cookie.
-    if (domain) Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path: '/' });
+    let value = folderValue;
+    if (folderValue !== undefined) {
+      removeFolderCopies(domain);
+      value = Cookie.get(COOKIE_NAME) ?? folderValue;
+      // A root copy written before `domain` was configured would otherwise stay
+      // alongside the domain cookie.
+      if (domain) Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path: '/' });
+    }
+    value ??= uuid();
     Cookie.set(COOKIE_NAME, value, cookieOptions);
     controller.setContext({ visitor_id: value });
   };

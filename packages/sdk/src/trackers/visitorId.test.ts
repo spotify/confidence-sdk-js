@@ -29,6 +29,20 @@ describe('visitorIdentity', () => {
     expect(document.cookie).toBe(`cnfdVisitorId=${id}`);
   });
 
+  it('does not write expiring cookies for a new visitor', () => {
+    const writes: string[] = [];
+    const descriptor = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie')!;
+    jest.spyOn(document, 'cookie', 'set').mockImplementation(v => {
+      writes.push(v);
+      descriptor.set!.call(document, v);
+    });
+    visitorIdentity({ domain: 'localhost' })(createController());
+    jest.restoreAllMocks();
+
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).not.toContain('1970');
+  });
+
   it('keeps an existing visitor id', () => {
     document.cookie = 'cnfdVisitorId=existing; path=/';
     const controller = createController();
