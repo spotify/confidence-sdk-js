@@ -1,8 +1,8 @@
 {
-  "packages/openfeature-server-provider": "0.3.27",
-  "packages/openfeature-web-provider": "0.3.27",
-  "packages/sdk": "0.3.27",
-  "packages/react": "0.2.26",
+  "packages/openfeature-server-provider": "0.3.28",
+  "packages/openfeature-web-provider": "0.3.28",
+  "packages/sdk": "0.3.28",
+  "packages/react": "0.2.27",
   "csr/csr-common": "0.18.21",
   "csr/csr-recorder": "0.17.33",
   "csr/session-recording": "0.18.29"
