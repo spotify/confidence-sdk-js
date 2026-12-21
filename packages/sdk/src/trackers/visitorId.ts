@@ -19,7 +19,10 @@ export const visitorIdentity =
   ({ domain }: VisitorIdentityOptions = {}): Trackable.Manager =>
   controller => {
     if (typeof document === 'undefined') return;
-    const cookieOptions: Parameters<typeof Cookie.set>[2] = { maxAge: 60 * 60 * 24 * 365 * 5 };
+    const cookieOptions: Parameters<typeof Cookie.set>[2] = {
+      maxAge: 60 * 60 * 24 * 365 * 5,
+      path: '/',
+    };
     if (domain) {
       cookieOptions.domain = domain;
     }

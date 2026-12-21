@@ -1,0 +1,46 @@
+/**
+ * @jest-environment jsdom
+ */
+import { Trackable } from '../Trackable';
+import { visitorIdentity } from './visitorId';
+
+function createController() {
+  return { setContext: jest.fn() } as unknown as jest.Mocked<Trackable.Controller>;
+}
+
+function clearCookies() {
+  for (const path of ['/', '/blog']) {
+    document.cookie = `cnfdVisitorId=; path=${path}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+  }
+}
+
+describe('visitorIdentity', () => {
+  beforeEach(() => {
+    clearCookies();
+    history.replaceState(null, '', '/blog/post');
+  });
+
+  it('sets the cookie on the root path when first visiting a nested page', () => {
+    const controller = createController();
+    visitorIdentity()(controller);
+    const id = controller.setContext.mock.calls[0][0].visitor_id;
+
+    history.replaceState(null, '', '/pricing');
+    expect(document.cookie).toBe(`cnfdVisitorId=${id}`);
+  });
+
+  it('keeps an existing visitor id', () => {
+    document.cookie = 'cnfdVisitorId=existing; path=/';
+    const controller = createController();
+    visitorIdentity()(controller);
+    expect(controller.setContext).toHaveBeenCalledWith({ visitor_id: 'existing' });
+  });
+
+  it('moves the id from a folder-scoped cookie to the root path', () => {
+    document.cookie = 'cnfdVisitorId=legacy; path=/blog';
+    visitorIdentity()(createController());
+
+    history.replaceState(null, '', '/pricing');
+    expect(document.cookie).toBe('cnfdVisitorId=legacy');
+  });
+});
