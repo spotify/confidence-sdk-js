@@ -9,7 +9,7 @@ function createController() {
 }
 
 function clearCookies() {
-  for (const path of ['/', '/blog']) {
+  for (const path of ['/', '/blog', '/blog/post', '/docs']) {
     document.cookie = `cnfdVisitorId=; path=${path}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
   }
 }
@@ -42,5 +42,31 @@ describe('visitorIdentity', () => {
 
     history.replaceState(null, '', '/pricing');
     expect(document.cookie).toBe('cnfdVisitorId=legacy');
+  });
+
+  it('keeps the root id when a folder-scoped copy also exists', () => {
+    document.cookie = 'cnfdVisitorId=root; path=/';
+    document.cookie = 'cnfdVisitorId=legacy; path=/blog';
+    const controller = createController();
+    visitorIdentity()(controller);
+
+    expect(controller.setContext).toHaveBeenCalledWith({ visitor_id: 'root' });
+    expect(document.cookie).toBe('cnfdVisitorId=root');
+  });
+
+  it('keeps the root id stable across sections with different folder copies', () => {
+    document.cookie = 'cnfdVisitorId=root; path=/';
+    document.cookie = 'cnfdVisitorId=blog; path=/blog';
+    document.cookie = 'cnfdVisitorId=docs; path=/docs';
+    const ids: unknown[] = [];
+    for (const page of ['/blog/post', '/docs/start', '/pricing', '/blog/other']) {
+      history.replaceState(null, '', page);
+      const controller = createController();
+      visitorIdentity()(controller);
+      ids.push(controller.setContext.mock.calls[0][0].visitor_id);
+    }
+
+    expect(ids).toEqual(['root', 'root', 'root', 'root']);
+    expect(document.cookie).toBe('cnfdVisitorId=root');
   });
 });

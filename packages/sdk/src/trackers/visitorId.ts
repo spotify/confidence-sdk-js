@@ -26,10 +26,21 @@ export const visitorIdentity =
     if (domain) {
       cookieOptions.domain = domain;
     }
-    let value = Cookie.get(COOKIE_NAME);
-    if (!value) {
-      value = uuid();
-    }
+    // Older versions set the cookie without a path, leaving copies scoped to the
+    // folder of the landing page. Cookie order isn't guaranteed, so remove those
+    // copies before reading: whatever is left is the root cookie.
+    const folderValue = Cookie.get(COOKIE_NAME);
+    removeFolderCopies(domain);
+    const value = Cookie.get(COOKIE_NAME) ?? folderValue ?? uuid();
     Cookie.set(COOKIE_NAME, value, cookieOptions);
     controller.setContext({ visitor_id: value });
   };
+
+function removeFolderCopies(domain: string | undefined) {
+  const segments = window.location.pathname.split('/').filter(Boolean);
+  for (let i = 1; i <= segments.length; i++) {
+    const path = `/${segments.slice(0, i).join('/')}`;
+    Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path });
+    if (domain) Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path, domain });
+  }
+}
