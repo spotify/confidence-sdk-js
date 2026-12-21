@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.28](https://github.com/spotify/confidence-sdk-js/compare/sdk-v0.3.27...sdk-v0.3.28) (2026-12-21)
+
+
+### 🐛 Bug Fixes
+
+* **sdk:** set visitor id cookie on the root path ([#522](https://github.com/spotify/confidence-sdk-js/issues/522)) ([eb98851](https://github.com/spotify/confidence-sdk-js/commit/eb988516344190264ae350a36e8692e8c3a2555b))
+
 ## [0.3.27](https://github.com/spotify/confidence-sdk-js/compare/sdk-v0.3.26...sdk-v0.3.27) (2026-12-03)
 
 
