@@ -32,6 +32,9 @@ export const visitorIdentity =
     const folderValue = Cookie.get(COOKIE_NAME);
     removeFolderCopies(domain);
     const value = Cookie.get(COOKIE_NAME) ?? folderValue ?? uuid();
+    // A root copy written before `domain` was configured would otherwise stay
+    // alongside the domain cookie.
+    if (domain) Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path: '/' });
     Cookie.set(COOKIE_NAME, value, cookieOptions);
     controller.setContext({ visitor_id: value });
   };
