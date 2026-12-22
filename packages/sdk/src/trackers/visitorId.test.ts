@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { Trackable } from '../Trackable';
-import { visitorIdentity } from './visitorId';
+import { forgetVisitorIdentity, visitorIdentity } from './visitorId';
 
 function createController() {
   return { setContext: jest.fn() } as unknown as jest.Mocked<Trackable.Controller>;
@@ -82,5 +82,40 @@ describe('visitorIdentity', () => {
 
     expect(ids).toEqual(['root', 'root', 'root', 'root']);
     expect(document.cookie).toBe('cnfdVisitorId=root');
+  });
+
+  it('removes visitor_id from the context and keeps the cookie when closed', () => {
+    document.cookie = 'cnfdVisitorId=existing; path=/';
+    const controller = createController();
+    const close = Trackable.setup(controller, visitorIdentity());
+
+    close();
+
+    expect(controller.setContext).toHaveBeenLastCalledWith({ visitor_id: undefined });
+    expect(document.cookie).toBe('cnfdVisitorId=existing');
+  });
+});
+
+describe('forgetVisitorIdentity', () => {
+  beforeEach(() => {
+    clearCookies();
+    history.replaceState(null, '', '/blog/post');
+  });
+
+  it('deletes the root cookie and folder copies', () => {
+    document.cookie = 'cnfdVisitorId=root; path=/';
+    document.cookie = 'cnfdVisitorId=legacy; path=/blog';
+
+    forgetVisitorIdentity();
+
+    expect(document.cookie).toBe('');
+  });
+
+  it('deletes the cookie set with a domain', () => {
+    visitorIdentity({ domain: 'localhost' })(createController());
+
+    forgetVisitorIdentity({ domain: 'localhost' });
+
+    expect(document.cookie).toBe('');
   });
 });

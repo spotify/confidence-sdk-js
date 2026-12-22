@@ -310,6 +310,18 @@ To share the visitor ID across subdomains, set the `domain` option:
 confidence.track(visitorIdentity({ domain: '.example.com' }));
 ```
 
+If your site asks for cookie consent, start the tracker when the visitor consents and close it if they withdraw consent. Closing removes `visitor_id` from the context but keeps the cookie. To delete the cookie, for example when the visitor declines, call `forgetVisitorIdentity` with the same options:
+
+```ts
+import { forgetVisitorIdentity, visitorIdentity } from '@spotify-confidence/sdk';
+
+const stopVisitorIdentity = confidence.track(visitorIdentity({ domain: '.example.com' }));
+
+// The visitor declines cookies:
+stopVisitorIdentity();
+forgetVisitorIdentity({ domain: '.example.com' });
+```
+
 #### Page Views (web)
 
 Confidence can automatically track `page views` on events such as `load`, `pushState`, `replaceState`, `popstate` and `hashchange`.

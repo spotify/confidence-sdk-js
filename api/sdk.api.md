@@ -264,6 +264,9 @@ export interface FlagResolver extends Contextual<FlagResolver> {
 }
 
 // @public
+export function forgetVisitorIdentity({ domain }?: VisitorIdentityOptions): void;
+
+// @public
 export function pageViews(): Trackable.Manager;
 
 // Warning: (ae-missing-release-tag) "SimpleFetch" is part of the package's API, but it is missing a release tag (@alpha, @beta, @public, or @internal)

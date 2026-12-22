@@ -18,7 +18,7 @@ export type VisitorIdentityOptions = {
 export const visitorIdentity =
   ({ domain }: VisitorIdentityOptions = {}): Trackable.Manager =>
   controller => {
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined') return undefined;
     const cookieOptions: Parameters<typeof Cookie.set>[2] = {
       maxAge: 60 * 60 * 24 * 365 * 5,
       path: '/',
@@ -41,7 +41,23 @@ export const visitorIdentity =
     value ??= uuid();
     Cookie.set(COOKIE_NAME, value, cookieOptions);
     controller.setContext({ visitor_id: value });
+    return () => {
+      controller.setContext({ visitor_id: undefined });
+    };
   };
+
+/**
+ * Deletes the visitor ID cookie wherever visitorIdentity wrote it, for example when a visitor declines cookies.
+ * Pass the same options as to visitorIdentity. Close the visitorIdentity tracker first to also remove `visitor_id`
+ * from the context.
+ * @public
+ */
+export function forgetVisitorIdentity({ domain }: VisitorIdentityOptions = {}): void {
+  if (typeof document === 'undefined') return;
+  removeFolderCopies(domain);
+  Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path: '/' });
+  if (domain) Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path: '/', domain });
+}
 
 function removeFolderCopies(domain: string | undefined) {
   const segments = window.location.pathname.split('/').filter(Boolean);
