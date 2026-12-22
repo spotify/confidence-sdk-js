@@ -254,6 +254,49 @@ describe('ConfidenceClient', () => {
     });
   });
 
+  describe('reason mapping', () => {
+    /**
+     * Every ResolveReason the resolver proto defines and the FlagBundle reason
+     * it must surface. TYPE_MISMATCH, FLAG_NOT_FOUND and BUNDLE are
+     * resolve-level telemetry reasons — what providers register after
+     * evaluating — so they never appear on a per-flag wire entry; they fall
+     * through to UNSPECIFIED for safety.
+     */
+    const REASONS: Array<[string, FlagBundle.Reason]> = [
+      ['RESOLVE_REASON_UNSPECIFIED', 'UNSPECIFIED'],
+      ['RESOLVE_REASON_MATCH', 'MATCH'],
+      ['RESOLVE_REASON_NO_SEGMENT_MATCH', 'NO_SEGMENT_MATCH'],
+      ['RESOLVE_REASON_NO_TREATMENT_MATCH', 'NO_TREATMENT_MATCH'],
+      ['RESOLVE_REASON_FLAG_ARCHIVED', 'FLAG_ARCHIVED'],
+      ['RESOLVE_REASON_TARGETING_KEY_ERROR', 'TARGETING_KEY_ERROR'],
+      ['RESOLVE_REASON_ERROR', 'ERROR'],
+      // An unrecognized rule is an evaluation failure: the caller gets a default.
+      ['RESOLVE_REASON_UNRECOGNIZED_TARGETING_RULE', 'ERROR'],
+      ['RESOLVE_REASON_MATERIALIZATION_NOT_SUPPORTED', 'MATERIALIZATION_NOT_SUPPORTED'],
+      ['RESOLVE_REASON_TYPE_MISMATCH', 'UNSPECIFIED'],
+      ['RESOLVE_REASON_FLAG_NOT_FOUND', 'UNSPECIFIED'],
+      ['RESOLVE_REASON_BUNDLE', 'UNSPECIFIED'],
+    ];
+
+    it.each(REASONS)('maps %s to %s', async (wireReason, expected) => {
+      const fetchImpl = mockTransport({
+        resolvedFlags: [{ flag: 'flags/promo-banner', reason: wireReason }],
+      });
+      const bundle = await client(fetchImpl).resolve(['promo-banner'], {});
+      expect(bundle.flags['promo-banner']?.reason).toBe(expected);
+    });
+
+    it('maps a reason name this SDK predates to UNSPECIFIED, not an error', async () => {
+      // A resolver can add enum values an older SDK has never heard of; they
+      // parse as UNRECOGNIZED and must evaluate like any other non-match.
+      const fetchImpl = mockTransport({
+        resolvedFlags: [{ flag: 'flags/promo-banner', reason: 'RESOLVE_REASON_FROM_THE_FUTURE' }],
+      });
+      const bundle = await client(fetchImpl).resolve(['promo-banner'], {});
+      expect(bundle.flags['promo-banner']?.reason).toBe('UNSPECIFIED');
+    });
+  });
+
   describe('apply', () => {
     it('posts canonical protobuf JSON to /v1/flags:apply', async () => {
       const fetchImpl = mockTransport({});
