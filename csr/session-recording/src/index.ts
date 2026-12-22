@@ -1,7 +1,8 @@
 import { record, type ConsoleCaptureOptions, type NetworkCaptureOptions } from '@spotify-confidence/csr-recorder';
 import type { FlagWrite } from './flag-observer';
 import { createFlagSet, observeFlagsInto, type FlagAssignment } from './flag-set';
-import { flagEvaluationEvent, measureEvent, tagEvent } from './plugin-events';
+import { flagEvaluationEvent, measureEvent } from './plugin-events';
+import { createTagSet, type TagOptions } from './tag-set';
 import { buildSessionContext, createUploader, type ClientContext } from '@spotify-confidence/csr-common/uploader';
 import { SDK_VERSION } from './version';
 import { resolvePrivacyOptions, type PrivacyOptions } from './privacy-options';
@@ -11,6 +12,7 @@ import { whenViewportReady } from './viewport-gate';
 export type { MaskingLevel, MaskingOptions, BlockingOptions, PrivacyOptions } from './privacy-options';
 export type { PrivacyReviewModule } from './local-review';
 export type { FlagAssignment } from './flag-set';
+export type { TagOptions } from './tag-set';
 
 const DEFAULT_API_URL = 'https://recording.confidence.dev';
 const DEFAULT_WEBSOCKET_URL = 'wss://recording-ws.confidence.dev/sessions/stream';
@@ -86,8 +88,15 @@ export interface SessionRecorder {
   start(): void;
   /** Stop recording permanently. Idempotent. */
   stop(): void;
-  /** Attach a custom tag to this recording. Tags with the same key accumulate values. Omit value for a valueless marker. */
-  tag(key: string, value?: string): void;
+  /**
+   * Attach a custom tag to this recording. Tags with the same key accumulate values. Omit value for a valueless
+   * marker. Tags added before recording starts are sent once it does.
+   *
+   * A tag belongs to the recording it was added in: a recording that replaces an expired session starts
+   * without it. Pass `{ persist: true }` for tags that describe the whole visit, such as the signed-in
+   * organization, to also send them into every later recording. Each persistent key keeps its latest value.
+   */
+  tag(key: string, value?: string, options?: TagOptions): void;
   /** Record a numeric measurement. Measurements with the same key are summed. Omit value to count occurrences (each call adds 1). */
   measure(key: string, value?: number): void;
   /**
@@ -144,6 +153,7 @@ export function initSessionRecorder(options: InitSessionRecorderOptions): Sessio
   let started = false;
   let stopped = false;
   const flags = createFlagSet(debugLogger);
+  const tags = createTagSet(debugLogger);
 
   const recordingConfig = {
     ...resolvePrivacyOptions(options, debugLogger),
@@ -186,6 +196,7 @@ export function initSessionRecorder(options: InitSessionRecorderOptions): Sessio
           // that shaped the experience being recorded.
           stopObservingFlags?.();
           stopObservingFlags = observeFlagsInto(flags, emitFlagEvaluation);
+          tags.startRecording().forEach(sendEvent);
         },
       });
 
@@ -212,6 +223,7 @@ export function initSessionRecorder(options: InitSessionRecorderOptions): Sessio
       stopRecorder = record(sendEvent, recordingConfig);
 
       stopObservingFlags = observeFlagsInto(flags, emitFlagEvaluation);
+      tags.startRecording().forEach(sendEvent);
     } catch (err) {
       debugLogger?.(`Recording disabled: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -250,8 +262,9 @@ export function initSessionRecorder(options: InitSessionRecorderOptions): Sessio
       closeUploader?.();
       closeUploader = null;
     },
-    tag(key: string, value?: string) {
-      const event = tagEvent(key, value, debugLogger);
+    tag(key: string, value?: string, options?: TagOptions) {
+      if (stopped) return;
+      const event = tags.tag(key, value, options);
       if (event) sendEvent?.(event);
     },
     measure(key: string, value?: number) {
