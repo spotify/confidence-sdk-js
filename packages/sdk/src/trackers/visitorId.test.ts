@@ -112,10 +112,15 @@ describe('forgetVisitorIdentity', () => {
   });
 
   it('deletes the cookie set with a domain', () => {
-    visitorIdentity({ domain: 'localhost' })(createController());
+    const writes: string[] = [];
+    const descriptor = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie')!;
+    jest.spyOn(document, 'cookie', 'set').mockImplementation(v => {
+      writes.push(v);
+      descriptor.set!.call(document, v);
+    });
+    forgetVisitorIdentity({ domain: '.example.com' });
+    jest.restoreAllMocks();
 
-    forgetVisitorIdentity({ domain: 'localhost' });
-
-    expect(document.cookie).toBe('');
+    expect(writes).toContainEqual(expect.stringMatching(/1970.*domain=\.example\.com; path=\/$/));
   });
 });

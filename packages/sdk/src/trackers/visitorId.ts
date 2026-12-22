@@ -34,9 +34,7 @@ export const visitorIdentity =
     if (folderValue !== undefined) {
       removeFolderCopies(domain);
       value = Cookie.get(COOKIE_NAME) ?? folderValue;
-      // A root copy written before `domain` was configured would otherwise stay
-      // alongside the domain cookie.
-      if (domain) Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path: '/' });
+      expireCopy('/', domain);
     }
     value ??= uuid();
     Cookie.set(COOKIE_NAME, value, cookieOptions);
@@ -47,7 +45,8 @@ export const visitorIdentity =
   };
 
 /**
- * Deletes the visitor ID cookie wherever visitorIdentity wrote it, for example when a visitor declines cookies.
+ * Deletes the visitor ID cookie, for example when a visitor declines cookies: the root cookie, and copies older SDK
+ * versions left in the folders of the current page's path.
  * Pass the same options as to visitorIdentity. Close the visitorIdentity tracker first to also remove `visitor_id`
  * from the context.
  * @public
@@ -55,15 +54,17 @@ export const visitorIdentity =
 export function forgetVisitorIdentity({ domain }: VisitorIdentityOptions = {}): void {
   if (typeof document === 'undefined') return;
   removeFolderCopies(domain);
-  Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path: '/' });
-  if (domain) Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path: '/', domain });
+  expireCopy('/', domain);
 }
 
 function removeFolderCopies(domain: string | undefined) {
   const segments = window.location.pathname.split('/').filter(Boolean);
   for (let i = 1; i <= segments.length; i++) {
-    const path = `/${segments.slice(0, i).join('/')}`;
-    Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path });
-    if (domain) Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path, domain });
+    expireCopy(`/${segments.slice(0, i).join('/')}`, domain);
   }
+}
+
+function expireCopy(path: string, domain: string | undefined) {
+  Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path });
+  if (domain) Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path, domain });
 }
