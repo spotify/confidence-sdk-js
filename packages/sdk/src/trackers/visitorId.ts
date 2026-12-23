@@ -34,6 +34,7 @@ export const visitorIdentity =
     if (folderValue !== undefined) {
       removeFolderCopies(domain);
       value = Cookie.get(COOKIE_NAME) ?? folderValue;
+      // A root copy written before `domain` was configured would otherwise stay alongside the domain cookie.
       expireCopy('/', domain);
     }
     value ??= uuid();

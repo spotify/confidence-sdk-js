@@ -174,7 +174,6 @@ export class Confidence implements EventSender, Trackable, FlagResolver {
   private eventContext(): Context {
     const context = this.getContext();
     const { privateContextKeys = [] } = this.config;
-    if (privateContextKeys.length === 0) return context;
     const eventContext: Record<string, Value> = {};
     for (const key of Object.keys(context)) {
       if (!privateContextKeys.includes(key)) eventContext[key] = context[key];
