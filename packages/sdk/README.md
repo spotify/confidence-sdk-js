@@ -290,6 +290,21 @@ Use `confidence.track()` from any Confidence instance to track an event in Confi
 confidence.track('event_name', { 'message-detail1': 'something interesting' });
 ```
 
+### Keeping context out of events
+
+Context keys listed in `privateContextKeys` are sent when resolving flags, so you can target on them, but are left out of every tracked event:
+
+```ts
+const confidence = Confidence.create({
+  clientSecret: 'mysecret',
+  environment: 'client',
+  timeout: 1000,
+  privateContextKeys: ['email', 'name'],
+});
+```
+
+Only top-level keys are matched. Data you pass to `track()` yourself is sent as given.
+
 ### Auto track
 
 Confidence supports automatically tracking certain things out of the box and supports API's for you to extend that functionality.

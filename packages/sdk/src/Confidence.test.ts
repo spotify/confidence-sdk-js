@@ -159,6 +159,24 @@ describe('Confidence', () => {
       expect(flagResolverClientMock.resolve).not.toHaveBeenCalled();
     });
 
+    it('leaves private context keys out of tracked events but uses them to resolve flags', () => {
+      const privateConfidence = new Confidence({ ...confidence.config, privateContextKeys: ['email'] });
+      privateConfidence.setContext({ targeting_key: 'user', email: 'user@example.com' });
+
+      privateConfidence.withContext({ section: 'home' }).track('page-viewed');
+      privateConfidence.subscribe(() => {});
+
+      expect(eventSenderEngineMock.send).toHaveBeenCalledWith(
+        { targeting_key: 'user', section: 'home' },
+        'page-viewed',
+        undefined,
+      );
+      expect(flagResolverClientMock.resolve).toHaveBeenCalledWith(
+        { targeting_key: 'user', email: 'user@example.com' },
+        expect.anything(),
+      );
+    });
+
     it('sets up a subscription that can be closed once', () => {
       const mockManager = jest.fn();
       const mockCloser = jest.fn();

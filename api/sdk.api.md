@@ -120,6 +120,7 @@ export interface ConfidenceOptions {
     // @internal
     library?: 'openfeature' | 'react';
     logger?: Logger;
+    privateContextKeys?: string[];
     region?: 'eu' | 'us';
     resolveBaseUrl?: string;
     timeout: number;
