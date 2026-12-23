@@ -18,7 +18,7 @@ export type VisitorIdentityOptions = {
 export const visitorIdentity =
   ({ domain }: VisitorIdentityOptions = {}): Trackable.Manager =>
   controller => {
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined') return undefined;
     const cookieOptions: Parameters<typeof Cookie.set>[2] = {
       maxAge: 60 * 60 * 24 * 365 * 5,
       path: '/',
@@ -34,20 +34,38 @@ export const visitorIdentity =
     if (folderValue !== undefined) {
       removeFolderCopies(domain);
       value = Cookie.get(COOKIE_NAME) ?? folderValue;
-      // A root copy written before `domain` was configured would otherwise stay
-      // alongside the domain cookie.
-      if (domain) Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path: '/' });
+      // A root copy written before `domain` was configured would otherwise stay alongside the domain cookie.
+      expireCopy('/', domain);
     }
     value ??= uuid();
     Cookie.set(COOKIE_NAME, value, cookieOptions);
     controller.setContext({ visitor_id: value });
+    return () => {
+      controller.setContext({ visitor_id: undefined });
+    };
   };
+
+/**
+ * Deletes the visitor ID cookie, for example when a visitor declines cookies: the root cookie, and copies older SDK
+ * versions left in the folders of the current page's path.
+ * Pass the same options as to visitorIdentity. Close the visitorIdentity tracker first to also remove `visitor_id`
+ * from the context.
+ * @public
+ */
+export function forgetVisitorIdentity({ domain }: VisitorIdentityOptions = {}): void {
+  if (typeof document === 'undefined') return;
+  removeFolderCopies(domain);
+  expireCopy('/', domain);
+}
 
 function removeFolderCopies(domain: string | undefined) {
   const segments = window.location.pathname.split('/').filter(Boolean);
   for (let i = 1; i <= segments.length; i++) {
-    const path = `/${segments.slice(0, i).join('/')}`;
-    Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path });
-    if (domain) Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path, domain });
+    expireCopy(`/${segments.slice(0, i).join('/')}`, domain);
   }
+}
+
+function expireCopy(path: string, domain: string | undefined) {
+  Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path });
+  if (domain) Cookie.set(COOKIE_NAME, '', { expires: new Date(0), path, domain });
 }

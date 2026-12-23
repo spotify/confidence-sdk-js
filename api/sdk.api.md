@@ -120,6 +120,7 @@ export interface ConfidenceOptions {
     // @internal
     library?: 'openfeature' | 'react';
     logger?: Logger;
+    privateContextKeys?: string[];
     region?: 'eu' | 'us';
     resolveBaseUrl?: string;
     timeout: number;
@@ -262,6 +263,9 @@ export interface FlagResolver extends Contextual<FlagResolver> {
     getFlag<T extends Value>(path: string, defaultValue: T): Promise<T>;
     subscribe(onStateChange?: StateObserver): () => void;
 }
+
+// @public
+export function forgetVisitorIdentity({ domain }?: VisitorIdentityOptions): void;
 
 // @public
 export function pageViews(): Trackable.Manager;

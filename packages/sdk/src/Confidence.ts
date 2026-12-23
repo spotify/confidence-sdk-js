@@ -73,6 +73,11 @@ export interface ConfidenceOptions {
    */
   library?: 'openfeature' | 'react';
   context?: Context;
+  /**
+   * Top-level context keys that are sent when resolving flags but left out of tracked events,
+   * for example personal data used only for targeting, such as `['email', 'name']`.
+   */
+  privateContextKeys?: string[];
 }
 
 /**
@@ -163,7 +168,17 @@ export class Confidence implements EventSender, Trackable, FlagResolver {
   }
 
   private sendEvent(name: string, data?: EventData): void {
-    this.config.eventSenderEngine.send(this.getContext(), name, data);
+    this.config.eventSenderEngine.send(this.eventContext(), name, data);
+  }
+
+  private eventContext(): Context {
+    const context = this.getContext();
+    const { privateContextKeys = [] } = this.config;
+    const eventContext: Record<string, Value> = {};
+    for (const key of Object.keys(context)) {
+      if (!privateContextKeys.includes(key)) eventContext[key] = context[key];
+    }
+    return Object.freeze(eventContext);
   }
 
   private *contextEntries(): Iterable<[key: string, value: Value]> {

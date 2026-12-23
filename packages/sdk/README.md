@@ -290,6 +290,21 @@ Use `confidence.track()` from any Confidence instance to track an event in Confi
 confidence.track('event_name', { 'message-detail1': 'something interesting' });
 ```
 
+### Keeping context out of events
+
+Context keys listed in `privateContextKeys` are sent when resolving flags, so you can target on them, but are left out of every tracked event:
+
+```ts
+const confidence = Confidence.create({
+  clientSecret: 'mysecret',
+  environment: 'client',
+  timeout: 1000,
+  privateContextKeys: ['email', 'name'],
+});
+```
+
+Only top-level keys are matched. Data you pass to `track()` yourself is sent as given.
+
 ### Auto track
 
 Confidence supports automatically tracking certain things out of the box and supports API's for you to extend that functionality.
@@ -308,6 +323,18 @@ To share the visitor ID across subdomains, set the `domain` option:
 
 ```ts
 confidence.track(visitorIdentity({ domain: '.example.com' }));
+```
+
+If your site asks for cookie consent, start the tracker when the visitor consents and close it if they withdraw consent. Closing removes `visitor_id` from the context but keeps the cookie. To delete the cookie, for example when the visitor declines, call `forgetVisitorIdentity` with the same options:
+
+```ts
+import { forgetVisitorIdentity, visitorIdentity } from '@spotify-confidence/sdk';
+
+const stopVisitorIdentity = confidence.track(visitorIdentity({ domain: '.example.com' }));
+
+// The visitor declines cookies:
+stopVisitorIdentity();
+forgetVisitorIdentity({ domain: '.example.com' });
 ```
 
 #### Page Views (web)
