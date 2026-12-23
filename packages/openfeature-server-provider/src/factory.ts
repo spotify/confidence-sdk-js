@@ -9,6 +9,10 @@ export type ConfidenceProviderFactoryOptions = {
   region?: 'eu' | 'us';
   fetchImplementation?: typeof fetch;
   clientSecret: string;
+  /**
+   * How long to wait for flags to resolve, in milliseconds, before returning default values.
+   * Intentionally required, because the right value depends on the latency budget of your application.
+   */
   timeout: number;
   /** Sets an alternative base URL for all network requests */
   baseUrl?: string;

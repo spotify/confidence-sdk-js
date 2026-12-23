@@ -76,7 +76,7 @@ Set `baseUrl` to route flag resolution, apply, events, and telemetry through one
 
 ## Timeout
 
-The timeout option is used to set the timeout for the network request to the Confidence backend. When the timeout is reached, default values will be returned.
+The `timeout` option sets the waiting time for flags to resolve, in milliseconds, before returning default values. It is intentionally required, because the right value depends on your application: a longer timeout can delay your responses, while a shorter one returns default values more often.
 
 ## Configuring Apply
 
