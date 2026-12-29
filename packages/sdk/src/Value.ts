@@ -86,10 +86,11 @@ export namespace Value {
   }
 
   function structsEqual(struct1: Struct, struct2: Struct): boolean {
-    const keys = Object.keys(struct1);
-    if (Object.keys(struct2).length !== keys.length) return false;
-    for (const key of keys) {
-      if (!equal(struct1[key], struct2[key])) return false;
+    const keys1 = Object.keys(struct1).filter(key => struct1[key] !== null && typeof struct1[key] !== 'undefined');
+    const keys2 = Object.keys(struct2).filter(key => struct2[key] !== null && typeof struct2[key] !== 'undefined');
+    if (keys1.length !== keys2.length) return false;
+    for (const key of keys1) {
+      if (!Object.prototype.hasOwnProperty.call(struct2, key) || !equal(struct1[key], struct2[key])) return false;
     }
     return true;
   }

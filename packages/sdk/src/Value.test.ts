@@ -42,6 +42,19 @@ describe('Value', () => {
       expect(copy).toEqual(value);
     });
   });
+
+  describe('equal', () => {
+    it('treats structs with different keys as unequal even when one has undefined or null values', () => {
+      expect(Value.equal({ a: undefined }, { b: 'different' })).toBe(false);
+      expect(Value.equal({ b: 'different' }, { a: undefined })).toBe(false);
+      expect(Value.equal({ a: 1, b: undefined }, { a: 1, c: 2 })).toBe(false);
+      expect(Value.equal({ a: undefined }, {})).toBe(true);
+      // @ts-expect-error
+      expect(Value.equal({ a: null }, { b: 'different' })).toBe(false);
+      // @ts-expect-error
+      expect(Value.equal({ a: null }, {})).toBe(true);
+    });
+  });
 });
 
 describe('Schema', () => {
