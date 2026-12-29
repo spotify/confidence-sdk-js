@@ -7,7 +7,7 @@ import { WORKER_HASH } from './worker-hash';
 const STORAGE_TAB_ID = 'csr:tabId';
 const STORAGE_SESSION = 'csr:session';
 const STORAGE_COUNTER = 'csr:counter';
-const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const LOWERCASE_UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const DEFAULT_SESSION_TTL_MS = 30 * 60 * 1000;
 const WELCOME_TIMEOUT_MS = 10_000;
 
@@ -397,7 +397,7 @@ async function hashSecret(secret: string): Promise<string> {
 
 function readOrMintTabId(): string {
   const id = sessionStorage.getItem(STORAGE_TAB_ID);
-  if (id && UUID_V4_PATTERN.test(id)) return id;
+  if (id && LOWERCASE_UUID_V4_PATTERN.test(id)) return id;
 
   // A new tab ID starts a new event sequence.
   const newId = crypto.randomUUID();

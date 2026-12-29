@@ -130,7 +130,7 @@ describe('createUploader', () => {
 
     it.each([
       { saved: valid, keep: true },
-      { saved: valid.toUpperCase(), keep: true },
+      { saved: valid.toUpperCase(), keep: false },
       { saved: null, keep: false },
       { saved: '', keep: false },
       { saved: 'invalid', keep: false },
@@ -167,7 +167,7 @@ describe('createUploader', () => {
       const createUploader = await loadCreateUploader();
       const upload = await createUploader({ ...DEFAULTS, workerMode: 'dedicated', debugLogger: m => logs.push(m) });
       const id = sessionStorage.getItem('csr:tabId')!;
-      expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+      expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
       expect(id === saved).toBe(keep);
       upload?.({ type: RecordingEventType.Meta, data: {} });
       expect(frames).toEqual([expect.objectContaining({ tabId: id, eventCounter: keep ? 17 : 0 })]);
