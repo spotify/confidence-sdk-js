@@ -7,6 +7,7 @@ import { WORKER_HASH } from './worker-hash';
 const STORAGE_TAB_ID = 'csr:tabId';
 const STORAGE_SESSION = 'csr:session';
 const STORAGE_COUNTER = 'csr:counter';
+const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DEFAULT_SESSION_TTL_MS = 30 * 60 * 1000;
 const WELCOME_TIMEOUT_MS = 10_000;
 
@@ -53,11 +54,7 @@ export async function createUploader(opts: CreateUploaderOptions): Promise<Uploa
   const counterHint = readCounter();
   const mode = resolveMode(opts.workerMode ?? 'auto');
 
-  log?.(
-    `tab: createUploader mode=${mode} tabId=${tabId} sessionHint=${
-      sessionHint?.id ?? '(none)'
-    } counterHint=${counterHint}`,
-  );
+  log?.(`tab: createUploader mode=${mode} sessionHint=${sessionHint?.id ?? '(none)'} counterHint=${counterHint}`);
 
   const workerName = mode === 'shared' ? await hashSecret(opts.clientSecret) : undefined;
   const { port, urlScheme } = await openWorkerPort(mode, opts.workerUrl, workerName, log);
@@ -399,12 +396,14 @@ async function hashSecret(secret: string): Promise<string> {
 }
 
 function readOrMintTabId(): string {
-  let id = sessionStorage.getItem(STORAGE_TAB_ID);
-  if (!id) {
-    id = crypto.randomUUID();
-    sessionStorage.setItem(STORAGE_TAB_ID, id);
-  }
-  return id;
+  const id = sessionStorage.getItem(STORAGE_TAB_ID);
+  if (id && UUID_V4_PATTERN.test(id)) return id;
+
+  // A new tab ID starts a new event sequence.
+  const newId = crypto.randomUUID();
+  writeCounter(0);
+  sessionStorage.setItem(STORAGE_TAB_ID, newId);
+  return newId;
 }
 
 function readSessionHint(ttlMs: number): { id: string; token: string } | null {

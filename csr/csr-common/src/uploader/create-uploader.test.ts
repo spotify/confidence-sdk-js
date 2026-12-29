@@ -93,7 +93,7 @@ describe('createUploader', () => {
     }
     if (!globalThis.crypto.randomUUID) {
       globalThis.crypto.randomUUID = () =>
-        '00000000-0000-0000-0000-000000000000' as `${string}-${string}-${string}-${string}-${string}`;
+        '00000000-0000-4000-8000-000000000000' as `${string}-${string}-${string}-${string}-${string}`;
     }
     if (!globalThis.crypto.subtle?.digest) {
       (globalThis.crypto as Record<string, unknown>).subtle = {
@@ -124,6 +124,57 @@ describe('createUploader', () => {
     const mod = await import('./create-uploader.js');
     return mod.createUploader;
   }
+
+  describe('saved tab identity', () => {
+    const valid = 'abcdef01-2345-4678-abcd-0123456789ab';
+
+    it.each([
+      { saved: valid, keep: true },
+      { saved: valid.toUpperCase(), keep: true },
+      { saved: null, keep: false },
+      { saved: '', keep: false },
+      { saved: 'invalid', keep: false },
+      { saved: valid.replace('-4', '-1'), keep: false },
+      { saved: valid.replace('-a', '-7'), keep: false },
+      { saved: valid.replaceAll('-', ''), keep: false },
+      { saved: ` ${valid}`, keep: false },
+      { saved: `${valid}\n`, keep: false },
+    ])('pairs the tab ID with its counter (case %#)', async ({ saved, keep }) => {
+      installBrowserGlobals();
+      if (saved !== null) sessionStorage.setItem('csr:tabId', saved);
+      sessionStorage.setItem('csr:counter', '17');
+      const logs: string[] = [];
+      const frames: unknown[] = [];
+      vi.stubGlobal(
+        'Worker',
+        class extends StubWorker {
+          override postMessage(message?: { type: string; tabId?: string; frame?: unknown }) {
+            if (message?.type === 'hello') {
+              expect(message.tabId).toBe(sessionStorage.getItem('csr:tabId'));
+              expect(sessionStorage.getItem('csr:counter')).toBe(keep ? '17' : '0');
+              this.onmessage?.(
+                new MessageEvent('message', {
+                  data: { type: 'welcome', result: { sessionId: 'sessions/test', sessionToken: 'token' } },
+                }),
+              );
+            } else if (message?.type === 'frame') {
+              frames.push(message.frame);
+            }
+          }
+        },
+      );
+
+      const createUploader = await loadCreateUploader();
+      const upload = await createUploader({ ...DEFAULTS, workerMode: 'dedicated', debugLogger: m => logs.push(m) });
+      const id = sessionStorage.getItem('csr:tabId')!;
+      expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+      expect(id === saved).toBe(keep);
+      upload?.({ type: RecordingEventType.Meta, data: {} });
+      expect(frames).toEqual([expect.objectContaining({ tabId: id, eventCounter: keep ? 17 : 0 })]);
+      expect(logs.length).toBeGreaterThan(0);
+      expect(logs.some(m => m.includes(id) || (saved && m.includes(saved)))).toBe(false);
+    });
+  });
 
   describe('blob: fallback', () => {
     it('uses data: URL when Worker constructor succeeds', async () => {
