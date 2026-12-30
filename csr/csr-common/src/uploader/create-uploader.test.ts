@@ -130,19 +130,41 @@ describe('createUploader', () => {
 
     it.each([
       { saved: valid, keep: true },
+      { saved: '018f3d9b-0b20-7cc2-8d35-6a1a648eaac4', keep: true },
+      { saved: 'tab-1', keep: true },
+      { saved: 'q', keep: true },
+      { saved: 'z'.repeat(36), keep: true },
+      { saved: 'z'.repeat(37), keep: false },
       { saved: valid.toUpperCase(), keep: false },
       { saved: null, keep: false },
       { saved: '', keep: false },
-      { saved: 'invalid', keep: false },
-      { saved: valid.replace('-4', '-1'), keep: false },
-      { saved: valid.replace('-a', '-7'), keep: false },
-      { saved: valid.replaceAll('-', ''), keep: false },
+      { saved: 'tab_1', keep: false },
+      { saved: 'tab/1', keep: false },
       { saved: ` ${valid}`, keep: false },
       { saved: `${valid}\n`, keep: false },
     ])('pairs the tab ID with its counter (case %#)', async ({ saved, keep }) => {
       installBrowserGlobals();
       if (saved !== null) sessionStorage.setItem('csr:tabId', saved);
       sessionStorage.setItem('csr:counter', '17');
+      await checkFirstFrame(saved, keep);
+    });
+
+    it('repairs an oversized ID when storage has no room for a counter', async () => {
+      installBrowserGlobals();
+      const saved = 'x'.repeat(255);
+      sessionStorage.setItem('csr:tabId', saved);
+      const setItem = sessionStorage.setItem.bind(sessionStorage);
+      vi.spyOn(sessionStorage, 'setItem').mockImplementation((key, value) => {
+        if (key !== 'csr:tabId' && sessionStorage.getItem('csr:tabId') === saved) {
+          throw new DOMException('Storage full', 'QuotaExceededError');
+        }
+        setItem(key, value);
+      });
+
+      await checkFirstFrame(saved, false);
+    });
+
+    async function checkFirstFrame(saved: string | null, keep: boolean) {
       const logs: string[] = [];
       const frames: unknown[] = [];
       vi.stubGlobal(
@@ -151,7 +173,7 @@ describe('createUploader', () => {
           override postMessage(message?: { type: string; tabId?: string; frame?: unknown }) {
             if (message?.type === 'hello') {
               expect(message.tabId).toBe(sessionStorage.getItem('csr:tabId'));
-              expect(sessionStorage.getItem('csr:counter')).toBe(keep ? '17' : '0');
+              expect(sessionStorage.getItem('csr:counter')).toBe(keep ? '17' : null);
               this.onmessage?.(
                 new MessageEvent('message', {
                   data: { type: 'welcome', result: { sessionId: 'sessions/test', sessionToken: 'token' } },
@@ -167,13 +189,13 @@ describe('createUploader', () => {
       const createUploader = await loadCreateUploader();
       const upload = await createUploader({ ...DEFAULTS, workerMode: 'dedicated', debugLogger: m => logs.push(m) });
       const id = sessionStorage.getItem('csr:tabId')!;
-      expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      if (!keep) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
       expect(id === saved).toBe(keep);
       upload?.({ type: RecordingEventType.Meta, data: {} });
       expect(frames).toEqual([expect.objectContaining({ tabId: id, eventCounter: keep ? 17 : 0 })]);
       expect(logs.length).toBeGreaterThan(0);
       expect(logs.some(m => m.includes(id) || (saved && m.includes(saved)))).toBe(false);
-    });
+    }
   });
 
   describe('blob: fallback', () => {
